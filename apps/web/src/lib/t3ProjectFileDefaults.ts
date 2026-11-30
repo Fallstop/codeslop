@@ -12,12 +12,13 @@ import { appAtomRegistry } from "~/rpc/atomRegistry";
 export async function readT3ProjectFile(
   environmentId: EnvironmentId,
   workspaceRoot: string,
+  signal?: AbortSignal,
 ): Promise<T3ProjectFile | null> {
   for (const fileName of T3_PROJECT_FILE_NAMES) {
     const result = await executeAtomQuery(
       appAtomRegistry,
       getProjectFileQueryAtom(environmentId, workspaceRoot, fileName),
-      { reportDefect: false, reportFailure: false },
+      { reportDefect: false, reportFailure: false, signal },
     );
     const data = resolveProjectFileQueryData(
       environmentId,

@@ -12,10 +12,28 @@ const legacyNames = [
   "ThreadHandoff",
 ] as const;
 
+const CODESLOP_MIGRATIONS = { "1_MessageEmbeddings": MessageEmbeddings };
+const LATEST_CODESLOP_MIGRATION = Object.keys(CODESLOP_MIGRATIONS).length;
+
 // Fork schema has its own ledger so upstream ids never need renumbering again.
-export const runCodeslopMigrations = Migrator.make({})({
+const migrateCodeslop = Migrator.make({})({
   table: "codeslop_sql_migrations",
-  loader: Migrator.fromRecord({ "1_MessageEmbeddings": MessageEmbeddings }),
+  loader: Migrator.fromRecord(CODESLOP_MIGRATIONS),
+});
+
+// The migrator always takes the write lock; CLI startup must not contend with a live server for a no-op.
+export const runCodeslopMigrations = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  const ledger = yield* sql`
+    SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'codeslop_sql_migrations'
+  `;
+  if (ledger.length > 0) {
+    const [latest] = yield* sql<{
+      readonly id: number | null;
+    }>`SELECT MAX(migration_id) AS id FROM codeslop_sql_migrations`;
+    if ((latest?.id ?? 0) >= LATEST_CODESLOP_MIGRATION) return [];
+  }
+  return yield* migrateCodeslop;
 });
 
 export const reconcileCodeslopMigrations = Effect.fn("reconcileCodeslopMigrations")(function* (

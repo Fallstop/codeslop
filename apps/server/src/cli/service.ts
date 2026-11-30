@@ -311,7 +311,9 @@ const serviceRestartCommand = Command.make("restart", projectLocationFlags).pipe
               ? `Queued a restart of the codeslop service${onVersion}. This session runs inside the service and disconnects when it goes down.\nLogs: ${status.logPath}`
               : status.otherBaseDir !== undefined
                 ? `The codeslop service serves ${status.otherBaseDir}, so it was not restarted. Pass \`${BootService.formatBootServiceBaseDirOption(status.otherBaseDir)}\` to restart it.`
-                : "codeslop service is not installed.",
+                : status.installed
+                  ? `A codeslop service definition was found, but its codeslop home could not be determined, so it was not restarted. Check ${status.unitPath}.`
+                  : "codeslop service is not installed.",
         );
       }),
     ),

@@ -10,6 +10,7 @@ import {
   ProviderThreadId,
   ProviderTurnId,
   ThreadId,
+  type OrchestrationV2ProviderTurn,
   type OrchestrationV2DomainEvent,
 } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
@@ -59,6 +60,7 @@ function makeHarness() {
   return Effect.gen(function* () {
     const cwd = yield* checkpointWorkspace("machine-handoff");
     const events = yield* Queue.unbounded<ProviderAdapterV2Event>();
+    let running: { turn: OrchestrationV2ProviderTurn; runOrdinal: number } | null = null;
     const adapter: ProviderAdapterV2Shape = {
       instanceId,
       driver,
@@ -107,28 +109,47 @@ function makeHarness() {
             startTurn: (turn) =>
               Effect.gen(function* () {
                 log.push("turn-started");
+                const providerTurn: OrchestrationV2ProviderTurn = {
+                  id: ProviderTurnId.make(`provider-turn:${turn.attemptId}`),
+                  providerThreadId: turn.providerThread.id,
+                  nodeId: turn.rootNodeId,
+                  runAttemptId: turn.attemptId,
+                  nativeTurnRef: {
+                    driver,
+                    nativeId: `native:${turn.attemptId}`,
+                    strength: "strong",
+                  },
+                  ordinal: turn.providerTurnOrdinal,
+                  status: "running",
+                  startedAt: now,
+                  completedAt: null,
+                };
+                running = { turn: providerTurn, runOrdinal: turn.runOrdinal };
+                yield* Queue.offer(events, { type: "provider_turn.updated", driver, providerTurn });
+              }),
+            steerTurn: () => Effect.die("unused"),
+            // Stop waits for the provider to confirm the turn ended, as a real one does.
+            interruptTurn: () =>
+              Effect.gen(function* () {
+                log.push("interrupted");
+                if (running === null) return;
+                const { turn, runOrdinal } = running;
                 yield* Queue.offer(events, {
                   type: "provider_turn.updated",
                   driver,
-                  providerTurn: {
-                    id: ProviderTurnId.make(`provider-turn:${turn.attemptId}`),
-                    providerThreadId: turn.providerThread.id,
-                    nodeId: turn.rootNodeId,
-                    runAttemptId: turn.attemptId,
-                    nativeTurnRef: {
-                      driver,
-                      nativeId: `native:${turn.attemptId}`,
-                      strength: "strong",
-                    },
-                    ordinal: turn.providerTurnOrdinal,
-                    status: "running",
-                    startedAt: now,
-                    completedAt: null,
-                  },
+                  providerTurn: { ...turn, status: "interrupted", completedAt: now },
+                });
+                yield* Queue.offer(events, {
+                  type: "turn.terminal",
+                  driver,
+                  providerThreadId: turn.providerThreadId,
+                  providerTurnId: turn.id,
+                  runOrdinal,
+                  status: "interrupted",
+                  failure: null,
+                  threadDisposition: "reusable",
                 });
               }),
-            steerTurn: () => Effect.die("unused"),
-            interruptTurn: () => Effect.sync(() => log.push("interrupted")),
             respondToRuntimeRequest: () => Effect.die("unused"),
             readThreadSnapshot: () => Effect.die("unused"),
             rollbackThread: () => Effect.die("unused"),

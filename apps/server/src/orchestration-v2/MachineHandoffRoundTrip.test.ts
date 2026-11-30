@@ -133,6 +133,7 @@ const targetMachine = (input: {
     Layer.provide(
       Layer.mergeAll(
         orchestrator,
+        NodeServices.layer,
         WorktreeSetupTracker.layer,
         Layer.mock(TaskFolders.TaskFolders)({ plan: () => Effect.succeed(null) }),
         Layer.mock(ProjectCloneTracker.ProjectCloneTracker)({ get: () => Effect.succeed(null) }),

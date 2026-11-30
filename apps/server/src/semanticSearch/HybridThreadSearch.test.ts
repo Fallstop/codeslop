@@ -8,6 +8,7 @@ import {
   type OrchestrationV2DomainEvent,
 } from "@t3tools/contracts";
 import { assert, it } from "@effect/vitest";
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -76,6 +77,7 @@ const makeTestLayer = (options: {
     ),
     Layer.provideMerge(Sqlite.layerMemory),
     Layer.provideMerge(NodeServices.layer),
+    Layer.provideMerge(NodeCrypto.layerDigest),
   );
 
 const providerInstanceId = ProviderInstanceId.make("codex");
