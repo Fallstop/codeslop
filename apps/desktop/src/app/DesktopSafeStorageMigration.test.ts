@@ -68,6 +68,10 @@ const makeProcess = (response: ScriptedResponse): ChildProcessSpawner.ChildProce
     stderr: Stream.empty,
     all: stdout,
     exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(response.exitCode)),
+    exitStatus: Effect.succeed({
+      _tag: "Exited",
+      code: ChildProcessSpawner.ExitCode(response.exitCode),
+    }),
     isRunning: Effect.succeed(false),
     kill: () => Effect.void,
     stdin: Sink.drain,

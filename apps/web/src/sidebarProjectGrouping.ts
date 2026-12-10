@@ -11,16 +11,16 @@ import {
   selectGroupDefaultProject,
   type ProjectGroupingSettings,
 } from "@t3tools/client-runtime/state/project-grouping";
-import { msg } from "gt-react";
+import { msg, type Msg } from "gt-react";
 
 import { m, type MessageResolver } from "./i18n/messages";
 import type { Project } from "./types";
 
-export const PROJECT_GROUPING_MODE_LABELS: Record<SidebarProjectGroupingMode, string> = {
+export const PROJECT_GROUPING_MODE_LABELS: Record<SidebarProjectGroupingMode, string | Msg> = {
   path: "Folder path",
-  repository: msg("Group by repository", { $context: "sidebar project grouping mode" }),
-  repository_path: msg("Group by repository path", { $context: "sidebar project grouping mode" }),
-  separate: msg("Keep separate", { $context: "sidebar project grouping mode" }),
+  repository: msg({ context: "sidebar project grouping mode" })`Group by repository`,
+  repository_path: msg({ context: "sidebar project grouping mode" })`Group by repository path`,
+  separate: msg({ context: "sidebar project grouping mode" })`Keep separate`,
 };
 
 export function withProjectGroupingOverride(
@@ -95,7 +95,7 @@ export function getSidebarProjectSettingsKey(
   );
 }
 
-export function resolveSidebarProjectScopeKey(input: {
+function resolveSidebarProjectScopeKey(input: {
   readonly groups: ReadonlyArray<SidebarProjectSnapshot>;
   readonly key: string | null;
   readonly settings?: ProjectGroupingSettings;

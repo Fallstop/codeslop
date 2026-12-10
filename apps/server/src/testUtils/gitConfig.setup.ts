@@ -14,3 +14,6 @@ entries.forEach(([key, value], index) => {
   process.env[`GIT_CONFIG_KEY_${existing + index}`] = key;
   process.env[`GIT_CONFIG_VALUE_${existing + index}`] = value;
 });
+
+// A developer's global config can add configured hooks (`hook.<name>.event`) that fire in every commit fixture.
+process.env.GIT_CONFIG_GLOBAL = "/dev/null";

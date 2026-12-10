@@ -18,6 +18,7 @@ import {
   type OrchestrationV2ThreadProjection,
   type ProviderDriverKind,
   type ProviderInteractionMode,
+  type ThreadGroup,
   type ThreadToolOverrides,
   ProjectId,
   type RunId,
@@ -26,7 +27,6 @@ import {
   type GitCommandError,
   type GitManagerServiceError,
   TaskFolderError,
-  TextGenerationError,
   ThreadId,
 } from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
@@ -122,6 +122,8 @@ export interface ThreadLaunchInput {
   readonly runtimeMode: RuntimeMode;
   readonly interactionMode: ProviderInteractionMode;
   readonly toolOverrides?: ThreadToolOverrides;
+  /** The group a new thread starts in. */
+  readonly group?: ThreadGroup;
   readonly workspaceStrategy: ThreadLaunchWorkspaceStrategy;
   readonly initialMessage?: ThreadLaunchInitialMessage;
   readonly importedNativeThread?: {
@@ -251,6 +253,20 @@ export class ThreadLaunchNotRepositoryError extends Schema.TaggedError<ThreadLau
   }
 }
 
+export class ThreadLaunchRepositoryUnusableError extends Schema.TaggedError<ThreadLaunchRepositoryUnusableError>()(
+  "ThreadLaunchRepositoryUnusableError",
+  {
+    projectId: ProjectId,
+    projectTitle: Schema.String,
+    workspaceRoot: Schema.String,
+    cause: Schema.Defect(),
+  },
+) {
+  override get message(): string {
+    return `Git cannot use the repository of project "${this.projectTitle}" (${this.workspaceRoot}), so it cannot get a worktree. Check the repository's Git configuration, such as a core.worktree that points outside the project folder.`;
+  }
+}
+
 export class ThreadLaunchService extends Context.Service<
   ThreadLaunchService,
   {
@@ -272,10 +288,19 @@ export class ThreadLaunchService extends Context.Service<
       | ThreadLaunchBranchExistsError
       | ThreadLaunchBranchConflictError
       | ThreadLaunchNotRepositoryError
+      | ThreadLaunchRepositoryUnusableError
       | TaskFolderError
     >;
     /** True only when the project's folder is known not to be a Git repository. */
     readonly isNonGitProject: (projectId: ProjectId) => Effect.Effect<boolean>;
+    /**
+     * The repositories a worktree child gets in a project with several: those of the task folder
+     * at `parentWorktreePath`, else the default choice. Fails when that leaves none of them.
+     */
+    readonly childWorktreeRepositories: (input: {
+      readonly projectId: ProjectId;
+      readonly parentWorktreePath: string | null;
+    }) => Effect.Effect<ReadonlyArray<{ readonly path: string }> | undefined, TaskFolderError>;
     /**
      * A person's worktree request runs in the folder when the project is a plain folder with no
      * repository to check out; agents keep the not-a-repository error from `checkWorktreeBase`.
@@ -499,12 +524,14 @@ const make = Effect.gen(function* () {
       ],
       { concurrency: "unbounded" },
     );
-    if (repositoryRoot === null)
-      return yield* new ThreadLaunchNotRepositoryError({
-        projectId: project.id,
-        projectTitle: project.title,
-        workspaceRoot: cwd,
-      });
+    if (repositoryRoot === null) {
+      // The registry reports a repository Git cannot read as none; ask Git whether it is one.
+      const unusable = yield* checkpointStore.isGitRepository(cwd).pipe(Effect.flip, Effect.option);
+      const attributes = { projectId: project.id, projectTitle: project.title, workspaceRoot: cwd };
+      return yield* Option.isSome(unusable)
+        ? new ThreadLaunchRepositoryUnusableError({ ...attributes, cause: unusable.value })
+        : new ThreadLaunchNotRepositoryError(attributes);
+    }
     const baseResolves =
       hasBaseCommit ||
       (yield* Effect.gen(function* () {
@@ -702,18 +729,9 @@ const make = Effect.gen(function* () {
               ...(message.context ? { context: message.context } : {}),
               modelSelection,
               projectId: input.projectId,
+              responseTimeout: BRANCH_NAME_TIMEOUT,
             })
             .pipe(
-              Effect.timeoutOrElse({
-                duration: BRANCH_NAME_TIMEOUT,
-                orElse: () =>
-                  Effect.fail(
-                    new TextGenerationError({
-                      operation: "generateBranchName",
-                      detail: `Timed out after ${BRANCH_NAME_TIMEOUT}.`,
-                    }),
-                  ),
-              }),
               Effect.map((result) => ({
                 branch: result.branch,
                 exactName: settings.branchNamingMode === "custom",
@@ -861,6 +879,8 @@ const make = Effect.gen(function* () {
           }
         }
         yield* setupTracker.stageStatus(threadId, "checkout", "running");
+        // Set when a repository the project only contains could not get its worktree.
+        let leftOutDetail: string | undefined;
         let submoduleProgressReportedAt = Number.NEGATIVE_INFINITY;
         const progress: GitVcsDriver.CreateWorktreeProgress = {
           onWorktreeClaimed: (path) =>
@@ -951,10 +971,15 @@ const make = Effect.gen(function* () {
                     }),
                 })
                 .pipe(
-                  Effect.map((created) => ({
-                    path: created.taskFolder.projectPath,
-                    refName: created.branch,
-                  })),
+                  Effect.map((created) => {
+                    leftOutDetail = TaskFolders.leftOutRepositoriesDetail(
+                      created.skippedRepositories,
+                    );
+                    return {
+                      path: created.taskFolder.projectPath,
+                      refName: created.branch,
+                    };
+                  }),
                   Effect.mapError(mapError(input, "provision-worktree", threadId)),
                 );
         worktreePath = worktree.path;
@@ -971,7 +996,9 @@ const make = Effect.gen(function* () {
               : stage,
           ),
         }));
-        yield* setupTracker.stageStatus(threadId, "checkout", "done");
+        yield* leftOutDetail === undefined
+          ? setupTracker.stageStatus(threadId, "checkout", "done")
+          : setupTracker.stageStatus(threadId, "checkout", "warning", leftOutDetail);
       }
 
       // Do not rewrite reused worktrees; that could undo the original branch rename.
@@ -1130,9 +1157,8 @@ const make = Effect.gen(function* () {
           .pipe(Effect.mapError(mapError(input, "update-thread", threadId)));
       }
       yield* setupTracker.stageStatus(threadId, "setup-script", "running");
-      // The saved setup script is the project's code too.
       const setup =
-        worktreePath === null || (yield* projectCommandsNow) === "agent-below-full-access"
+        worktreePath === null || (yield* projectCommandsNow) !== "permitted"
           ? ({ status: "no-script" } as const)
           : yield* setupScripts
               .runForThread({
@@ -1140,6 +1166,9 @@ const make = Effect.gen(function* () {
                 projectId: input.projectId,
                 projectCwd: project.workspaceRoot,
                 worktreePath,
+                canWriteCommand: projectCommandsNow.pipe(
+                  Effect.map((policy) => policy === "permitted"),
+                ),
                 ...(tracked
                   ? {
                       observeCompletion: {
@@ -1170,6 +1199,10 @@ const make = Effect.gen(function* () {
         if (setup.completion) {
           const awaitCompletion = Effect.gen(function* () {
             const completion = yield* setup.completion!;
+            if (completion.skipped) {
+              yield* setupTracker.stageStatus(threadId, "setup-script", "skipped");
+              return;
+            }
             yield* setupTracker.stageStatus(
               threadId,
               "setup-script",
@@ -1423,6 +1456,7 @@ const make = Effect.gen(function* () {
     input: PreparationInput,
     threadId: ThreadId,
     runId: RunId | null,
+    reservation: CommandId = input.commandId,
   ) {
     // Hold before forking, so a message sent once the launch returns sees the pending worktree.
     const releaseWorkspace =
@@ -1465,7 +1499,7 @@ const make = Effect.gen(function* () {
         ),
       ),
       Effect.ignoreCause,
-      Effect.ensuring(Effect.andThen(releaseWorkspace, releasePreparation(input.commandId))),
+      Effect.ensuring(Effect.andThen(releaseWorkspace, releasePreparation(reservation))),
       Effect.forkIn(preparationScope),
     );
   });
@@ -1617,6 +1651,7 @@ const make = Effect.gen(function* () {
                 ...(input.toolOverrides === undefined
                   ? {}
                   : { toolOverrides: input.toolOverrides }),
+                ...(input.group === undefined ? {} : { group: input.group }),
                 ...(input.importedNativeThread === undefined
                   ? {}
                   : { importedNativeThread: input.importedNativeThread }),
@@ -1702,9 +1737,27 @@ const make = Effect.gen(function* () {
         }
 
         // Fork preparation before the full projection read; it is only part of the reply.
-        const shouldSchedule = runId === null ? Option.isNone(launchReceipt) : true;
+        // An empty launch has no run to resume: its retry prepares the worktree again
+        // while the thread has none, as an interrupted or cancelled setup leaves it.
+        const resumesEmptyWorktree =
+          runId === null &&
+          Option.isSome(launchReceipt) &&
+          workspaceStrategy.type === "worktree" &&
+          committedThread.worktreePath === null;
+        const shouldSchedule =
+          runId !== null || Option.isNone(launchReceipt) || resumesEmptyWorktree;
         if (shouldSchedule && (yield* reservePreparation(input.commandId))) {
           yield* Effect.gen(function* () {
+            // An overlapping retry may have bound a worktree and released the reservation
+            // since `committedThread` was read; only a read under the reservation is current.
+            if (resumesEmptyWorktree) {
+              const latest = yield* threads
+                .getThreadShell(threadId)
+                .pipe(Effect.mapError(mapError(input, "update-thread", threadId)));
+              if (latest?.worktreePath !== null) {
+                return yield* releasePreparation(input.commandId);
+              }
+            }
             const current =
               runId === null
                 ? null
@@ -1761,9 +1814,15 @@ const make = Effect.gen(function* () {
                     current.thread,
                     acceptedMessages.find((message) => message.id === acceptedRun.userMessageId),
                   );
+            // The earlier attempt's workspace commands are already recorded, so a resumed
+            // setup needs its own ids to bind the new worktree.
+            const commandId = resumesEmptyWorktree
+              ? CommandId.make(`${input.commandId}:resume:${yield* randomUuidV4}`)
+              : input.commandId;
             yield* schedulePreparation(
               {
                 ...preparation,
+                commandId,
                 ...askedBy,
                 workspaceStrategy: preparationStrategy,
                 ...(committedThread.linkOrigin === undefined
@@ -1772,6 +1831,7 @@ const make = Effect.gen(function* () {
               },
               threadId,
               runId,
+              input.commandId,
             );
           }).pipe(Effect.onError(() => releasePreparation(input.commandId)));
         }
@@ -1910,10 +1970,26 @@ const make = Effect.gen(function* () {
       return taskPlan === null ? { type: "root" } : strategy;
     });
 
+  const childWorktreeRepositories: ThreadLaunchService["Service"]["childWorktreeRepositories"] =
+    Effect.fn("ThreadLaunchService.childWorktreeRepositories")(function* (input) {
+      const parentFolder =
+        input.parentWorktreePath === null
+          ? null
+          : yield* taskFolders.find(input.parentWorktreePath);
+      const repositories = parentFolder?.repositories.map((repository) => ({
+        path: repository.repositoryPath,
+      }));
+      yield* TaskFolders.requireSomeRepository(
+        yield* taskFolders.plan({ projectId: input.projectId, repositories }),
+      );
+      return repositories;
+    });
+
   return ThreadLaunchService.of({
     launch,
     checkWorktreeBase,
     isNonGitProject,
+    childWorktreeRepositories,
     resolveClientWorkspaceStrategy,
     retryPreparation,
     prepareRun,

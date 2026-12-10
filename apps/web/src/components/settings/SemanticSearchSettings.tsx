@@ -1,4 +1,4 @@
-import { T, useGT } from "gt-react";
+import { T, useGT, Var } from "gt-react";
 import type { SemanticSearchStatus } from "@t3tools/contracts";
 
 import { useEnvironmentQuery } from "../../state/query";
@@ -38,19 +38,13 @@ function SemanticSearchStatusLine({ status }: { status: SemanticSearchStatus | n
       return (
         <div className="flex max-w-xs flex-col gap-1.5">
           <span>
-            <T>
-              Downloading model
-              {totalBytes > 0
-                ? gt(": {downloaded} of {total}", {
-                    downloaded: formatMegabytes(downloadedBytes),
-                    total: formatMegabytes(totalBytes),
-                  })
-                : "…"}
-            </T>
+            {totalBytes > 0
+              ? gt`Downloading model: ${{ downloaded: formatMegabytes(downloadedBytes) }} of ${{ total: formatMegabytes(totalBytes) }}`
+              : gt`Downloading model…`}
           </span>
           <div
             role="progressbar"
-            aria-label={gt("Model download progress")}
+            aria-label={gt`Model download progress`}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={percent}
@@ -68,21 +62,24 @@ function SemanticSearchStatusLine({ status }: { status: SemanticSearchStatus | n
       return status.pendingMessages > 0 ? (
         <span>
           <T>
-            Indexing chats: {status.pendingMessages.toLocaleString()} to go (
-            {status.indexedMessages.toLocaleString()} done). Search improves as it fills in.
+            Indexing chats: <Var>{status.pendingMessages.toLocaleString()}</Var> to go (
+            <Var>{status.indexedMessages.toLocaleString()}</Var> done). Search improves as it fills
+            in.
           </T>
         </span>
       ) : (
         <span>
-          <T>Ready. {status.indexedMessages.toLocaleString()} messages indexed.</T>
+          <T>
+            Ready. <Var>{status.indexedMessages.toLocaleString()}</Var> messages indexed.
+          </T>
         </span>
       );
     case "error":
       return (
         <span className="text-destructive">
           <T>
-            {status.errorMessage ?? gt("The embedding model failed to load.")} It will retry
-            automatically.
+            <Var>{status.errorMessage ?? gt`The embedding model failed to load.`}</Var> It will
+            retry automatically.
           </T>
         </span>
       );
@@ -107,15 +104,13 @@ export function SemanticSearchSettingRow() {
   return (
     <SettingsRow
       {...searchableSetting("semantic-search")}
-      description={gt(
-        "Find chats by meaning instead of exact words. Enabling downloads a small embedding model (~25 MB) once and indexes your chats locally; nothing leaves this machine.",
-      )}
+      description={gt`Find chats by meaning instead of exact words. Enabling downloads a small embedding model (~25 MB) once and indexes your chats locally; nothing leaves this machine.`}
       status={enabled ? <SemanticSearchStatusLine status={status ?? null} /> : null}
       control={
         <Switch
           checked={enabled}
           onCheckedChange={(checked) => updateSettings({ semanticSearchEnabled: Boolean(checked) })}
-          aria-label={gt("Semantic search")}
+          aria-label={gt`Semantic search`}
         />
       }
     />

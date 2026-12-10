@@ -41,7 +41,7 @@ export function MarkdownTable({ children, ...props }: ComponentProps<"table">) {
     onError: (cause, format) =>
       reportMarkdownActionFailure({ operation: "copy-table", format }, cause),
   });
-  const copyLabel = copied ? gt("Copied") : gt("Copy table");
+  const copyLabel = copied ? gt`Copied` : gt`Copy table`;
   // Insecure origins (plain http over a LAN or tailnet) have no async clipboard for images.
   const canCopyPng =
     typeof ClipboardItem !== "undefined" && typeof navigator.clipboard?.write === "function";
@@ -104,10 +104,10 @@ export function MarkdownTable({ children, ...props }: ComponentProps<"table">) {
                 variant="ghost-muted"
                 size="icon-xs"
                 onClick={handleDownloadCsv}
-                aria-label={gt("Download CSV")}
+                aria-label={gt`Download CSV`}
               />
             }
-            label={gt("Download CSV")}
+            label={gt`Download CSV`}
           >
             <DownloadIcon className="size-3" />
           </SharedTooltipTrigger>
