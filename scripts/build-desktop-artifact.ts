@@ -1078,7 +1078,7 @@ export const WINDOWS_SERVER_EXTRA_RESOURCES = [
 ] as const;
 
 // onnxruntime-node (semantic thread search) bundles native binaries for every
-// OS in one package (~210MB); only the target OS's directory ships.
+// OS and arch in one package (~210MB); only the target's <os>/<arch> directory ships.
 const ONNXRUNTIME_OS_DIRS: Record<typeof BuildPlatform.Type, string> = {
   mac: "darwin",
   win: "win32",
@@ -1087,10 +1087,18 @@ const ONNXRUNTIME_OS_DIRS: Record<typeof BuildPlatform.Type, string> = {
 
 export function resolveOnnxRuntimeExclusions(
   platform: typeof BuildPlatform.Type,
+  arch?: typeof BuildArch.Type,
 ): ReadonlyArray<string> {
-  return Object.values(ONNXRUNTIME_OS_DIRS)
-    .filter((osDir) => osDir !== ONNXRUNTIME_OS_DIRS[platform])
+  const targetOsDir = ONNXRUNTIME_OS_DIRS[platform];
+  const otherOses = Object.values(ONNXRUNTIME_OS_DIRS)
+    .filter((osDir) => osDir !== targetOsDir)
     .map((osDir) => `!**/node_modules/onnxruntime-node/bin/**/${osDir}/**/*`);
+  if (arch === undefined || arch === "universal") return otherOses;
+  const unusedArch = arch === "arm64" ? "x64" : "arm64";
+  return [
+    ...otherOses,
+    `!**/node_modules/onnxruntime-node/bin/**/${targetOsDir}/${unusedArch}/**/*`,
+  ];
 }
 
 export const WSL_RUNTIME_ARCHIVE_NAME = "wsl-runtime.tar.gz";
@@ -2906,7 +2914,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
         : platform === "linux"
           ? LINUX_FILE_EXCLUSIONS
           : []),
-      ...resolveOnnxRuntimeExclusions(platform),
+      ...resolveOnnxRuntimeExclusions(platform, arch),
     ],
     directories: {
       buildResources: "apps/desktop/resources",

@@ -779,6 +779,11 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
       "!**/node_modules/onnxruntime-node/bin/**/darwin/**/*",
       "!**/node_modules/onnxruntime-node/bin/**/win32/**/*",
     ]);
+    assert.deepStrictEqual(resolveOnnxRuntimeExclusions("linux", "x64"), [
+      "!**/node_modules/onnxruntime-node/bin/**/darwin/**/*",
+      "!**/node_modules/onnxruntime-node/bin/**/win32/**/*",
+      "!**/node_modules/onnxruntime-node/bin/**/linux/arm64/**/*",
+    ]);
   });
 
   it.effect("runs the self-containment probe without the shell's NODE_OPTIONS", () => {
