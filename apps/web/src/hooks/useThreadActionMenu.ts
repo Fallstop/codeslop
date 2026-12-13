@@ -7,7 +7,7 @@ import {
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { requestCustomSnooze } from "../components/customSnoozeDialogStore";
-import { canExportChat, openChatExportDialog } from "../components/chat/chatExportDialogState";
+import { openChatExportDialog } from "../components/chat/chatExportDialogState";
 import { openGuestShareDialog } from "../components/chat/guestShareDialogState";
 import {
   type AtomCommandResult,
@@ -90,6 +90,7 @@ export function useThreadActionMenu(input: {
   /** Omitted where no inline title editor is rendered; the rename item is then disabled. */
   readonly onStartRename?: (() => void) | undefined;
   readonly onFind?: ((threadRef: ScopedThreadRef) => void) | undefined;
+  readonly canExportChat: boolean;
   readonly canShareWithGuest: boolean;
   /** Only where the menu belongs to the open thread, which is what the shortcuts act on. */
   readonly shortcutLabel?: ThreadActionMenuState["shortcutLabel"];
@@ -182,7 +183,7 @@ export function useThreadActionMenu(input: {
       supports,
       snoozePresets,
       machineHandoff: readThreadActionMenuHandoffState(thread),
-      canExportChat: canExportChat(threadRef.environmentId),
+      canExportChat: input.canExportChat,
       canShareWithGuest,
       canMoveWorkspace:
         thread.lineage.relationshipToParent !== "subagent" &&

@@ -84,7 +84,8 @@ import {
 import { useUsageLimitsPanel } from "./chat/useUsageLimitsPanel";
 import { useWorktreeSetup } from "./chat/useWorktreeSetup";
 import { useChatShortcuts } from "./chat/useChatShortcuts";
-import { canExportChat, openChatExportDialog } from "./chat/chatExportDialogState";
+import { canExportChat } from "./chat/chatExportAvailability";
+import { openChatExportDialog } from "./chat/chatExportDialogState";
 import { threadCanStartHandoff } from "@t3tools/client-runtime/state/peerLinks";
 import { canMoveThreadWorkspaceAtom } from "../state/threadWorkspace";
 import { MissingWorkspaceWarning } from "./chat/ThreadWorkspaceDialog";

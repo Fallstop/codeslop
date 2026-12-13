@@ -87,7 +87,6 @@ import {
   PlugIcon,
   SquarePenIcon,
   TextSearchIcon,
-  ShareIcon,
   UserPlusIcon,
   WorkflowIcon,
 } from "lucide-react";
@@ -295,7 +294,8 @@ import { Checkbox } from "./ui/checkbox";
 import { ProjectFilePicker } from "./files/ProjectFilePicker";
 import { openLinkPullRequestDialog } from "./pullRequest/LinkPullRequestDialog";
 import { canShareWithGuestAtom } from "./chat/guestShareAvailability";
-import { canExportChatAtom, openChatExportDialog } from "./chat/chatExportDialogState";
+import { canExportChatAtom } from "./chat/chatExportAvailability";
+import { openChatExportDialog } from "./chat/chatExportDialogState";
 import { openGuestShareDialog } from "./chat/guestShareDialogState";
 import { openUseInAnotherApp } from "./mcp/useInAnotherAppDialogStore";
 import { ProjectContentSearchDialog } from "./search/ProjectContentSearchDialog";
@@ -967,6 +967,7 @@ function OpenCommandPaletteDialog(props: {
   );
   const currentProjectCwd = currentProject?.workspaceRoot ?? null;
   const currentThreadActionItems = useCommandPaletteThreadActions({
+    canExportChat: canExportActiveChat,
     threadRef: activeThread ? scopeThreadRef(activeThread.environmentId, activeThread.id) : null,
     projectCwd: currentProjectCwd,
   });
@@ -1840,21 +1841,6 @@ function OpenCommandPaletteDialog(props: {
       icon: <BotIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
         useRightPanelStore.getState().open(threadRef, "subagents");
-      },
-    });
-  }
-
-  if (activeThread && canExportActiveChat) {
-    const threadRef = scopeThreadRef(activeThread.environmentId, activeThread.id);
-    actionItems.push({
-      kind: "action",
-      value: "action:share-chat",
-      shortcutCommand: "thread.share",
-      searchTerms: ["share", "chat", "export", "prompts", "transcript", "markdown", "html", "link"],
-      title: gt`Share chat…`,
-      icon: <ShareIcon className={ITEM_ICON_CLASS} />,
-      run: async () => {
-        openChatExportDialog(threadRef);
       },
     });
   }

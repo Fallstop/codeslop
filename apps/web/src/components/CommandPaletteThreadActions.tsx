@@ -19,6 +19,7 @@ import {
   PinIcon,
   PinOffIcon,
   RefreshCwIcon,
+  ShareIcon,
   SquareArrowDownLeftIcon,
   SquareArrowOutUpRightIcon,
   TimerIcon,
@@ -52,6 +53,7 @@ const ICONS: Record<string, LucideIcon> = {
   pin: PinIcon,
   "pin-off": PinOffIcon,
   "refresh-cw": RefreshCwIcon,
+  share: ShareIcon,
   "square-arrow-down-left": SquareArrowDownLeftIcon,
   "square-arrow-out-up-right": SquareArrowOutUpRightIcon,
   timer: TimerIcon,
@@ -66,6 +68,7 @@ const SKIPPED: ReadonlySet<ThreadActionMenuId> = new Set([
 ]);
 
 const SEARCH_TERMS: Partial<Record<ThreadActionMenuId, ReadonlyArray<string>>> = {
+  "share-chat": ["share", "chat", "export", "prompts", "transcript", "markdown", "html", "link"],
   popout: ["popout", "pop out", "detach", "window", "new window", "main window"],
 };
 
@@ -73,6 +76,7 @@ const SEARCH_TERMS: Partial<Record<ThreadActionMenuId, ReadonlyArray<string>>> =
 export function useCommandPaletteThreadActions(input: {
   readonly threadRef: ScopedThreadRef | null;
   readonly projectCwd: string | null;
+  readonly canExportChat: boolean;
 }): Array<CommandPaletteActionItem | CommandPaletteSubmenuItem> {
   const { readMenu } = useThreadActionMenu({ ...input, canShareWithGuest: false });
   const menu = readMenu();

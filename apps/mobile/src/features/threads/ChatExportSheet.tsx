@@ -145,18 +145,13 @@ function FilePreview({
   const share = async () => {
     if (!file || sharing) return;
     setSharing(true);
-    try {
-      const shared = await shareGeneratedAttachment({
-        bytes: new TextEncoder().encode(file.content),
-        attachment: { name: file.name, mimeType: file.mime },
-        signal: new AbortController().signal,
-      });
-      if (!shared) Dialog.alert(gt`Could not share file`);
-    } catch {
-      Dialog.alert(gt`Could not share file`);
-    } finally {
-      setSharing(false);
-    }
+    const shared = await shareGeneratedAttachment({
+      bytes: new TextEncoder().encode(file.content),
+      attachment: { name: file.name, mimeType: file.mime },
+      signal: new AbortController().signal,
+    }).catch(() => false);
+    setSharing(false);
+    if (!shared) Dialog.alert(gt`Could not share file`);
   };
   const copy = async () => {
     if (!file) return;

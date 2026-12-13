@@ -178,7 +178,8 @@ import {
 } from "../state/session";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { canShareWithGuestAtom } from "./chat/guestShareAvailability";
-import { canExportChat, openChatExportDialog } from "./chat/chatExportDialogState";
+import { canExportChat } from "./chat/chatExportAvailability";
+import { openChatExportDialog } from "./chat/chatExportDialogState";
 import { openGuestShareDialog } from "./chat/guestShareDialogState";
 import { threadCanStartHandoff } from "@t3tools/client-runtime/state/peerLinks";
 import { canMoveThreadWorkspace, openThreadWorkspaceDialog } from "../state/threadWorkspace";

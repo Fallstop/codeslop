@@ -182,6 +182,7 @@ const createMenu = (options: { readonly onFind?: (threadRef: typeof target) => v
     projectCwd: "/project",
     onStartRename: () => recordEffect("rename"),
     onFind: options.onFind,
+    canExportChat: false,
     canShareWithGuest: false,
   });
 
