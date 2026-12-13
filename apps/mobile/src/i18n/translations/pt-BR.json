@@ -2680,7 +2680,6 @@
   "ccc1e5c173b087a2": "Barra lateral sem graça (agrupar por projeto)",
   "7f4410b72f4ab572": ["Beta: ", ["feature"]],
   "2f50aa20dc2b1bf0": "Grupos de threads",
-  "af6b4f3907152a1f": "Mantém threads relacionadas de uma máquina juntas na lista de threads, com threads de outros projetos e máquinas. Os agentes dela podem ler e alterar grupos. Ative em cada máquina. Crie e edite grupos na web ou no desktop.",
   "eaa192350a5a77de": "Checkout rápido de worktree",
   "852caba091be79ab": "No Mac, clona novos worktrees a partir de um checkout em cache na pasta T3 home em vez de gravar cada arquivo. Usa o checkout normal do Git quando não consegue. Desativar exclui o cache.",
   "bfe8496c33b2169d": "Compactação em segundo plano",
@@ -12804,7 +12803,6 @@
   "1c86fec6cd534e04": ["Mover ", ["item"], " para depois"],
   "7a9aecbb0df4bf6b": ["Mover ", ["item"], " para ", ["line"]],
   "2c1b72057929c0eb": ["Remover ", ["item"]],
-  "4ae50f4e814f3569": "Mantém threads relacionadas de uma máquina juntas na lista de threads, com threads de outros projetos e máquinas. Os agentes dela podem ler e alterar grupos. Ative em cada máquina. Toque e segure uma thread para adicioná-la a um grupo, ou o título de um grupo para renomeá-lo ou desagrupá-lo.",
   "c8c52fccfab3ed12": "Dias inativos",
   "bd1801b4c1402c9f": "Os padrões de conclusão automática diferem",
   "a39859173ceced06": "Agrupa as threads em andamento e em monitoramento em uma seção Trabalhando. Elas voltam ao topo da lista quando precisam de você. Enquanto isso estiver ativado, as threads ativas são ordenadas por tempo e não podem ser movidas.",
@@ -14250,5 +14248,9 @@
   "1ab119761e56e578": "Define as aparências clara e escura",
   "24acaf6376f08666": ["Tema ", ["theme"]],
   "fc81bc22e1922b68": ["Aparência ", ["mode"]],
-  "8d545d54c0a9e950": "Oculta os comandos, edições e pesquisas que os agentes executam. \"Ocultar bem-sucedidas\" mantém as falhas. Zen mostra só as respostas finais. Aprovações, perguntas e erros sempre aparecem."
+  "8d545d54c0a9e950": "Oculta os comandos, edições e pesquisas que os agentes executam. \"Ocultar bem-sucedidas\" mantém as falhas. Zen mostra só as respostas finais. Aprovações, perguntas e erros sempre aparecem.",
+  "45fa5f7cada5d246": "Na barra lateral da versão web ou desktop, escolha “Adicionar ao grupo…” ou “Mover para o grupo…” (em “Organizar”, se aparecer). Forks e threads iniciadas pelo agente entram automaticamente. Os subagentes ficam separados.",
+  "df402692553d8fd4": "Outras saídas",
+  "9f93cd2411723c4a": "Toque e segure uma thread. Escolha “Mais” → “Adicionar ao grupo” ou, se já estiver em um grupo, “Mais” → “Grupo”. Forks e threads iniciadas pelo agente entram automaticamente. Os subagentes ficam separados.",
+  "3842b7c563d94e76": "Toque e segure uma thread. Em “Mais” e depois “Organizar”, se aparecer, escolha “Adicionar ao grupo” ou “Mover para o grupo”. Forks e threads iniciadas pelo agente entram automaticamente. Os subagentes ficam separados."
 }
