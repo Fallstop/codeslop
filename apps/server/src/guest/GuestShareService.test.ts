@@ -50,6 +50,7 @@ import * as EffectWorker from "../orchestration-v2/EffectWorker.ts";
 import * as EventSink from "../orchestration-v2/EventSink.ts";
 import * as Orchestrator from "../orchestration-v2/Orchestrator.ts";
 import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
+import * as ProjectStore from "../orchestration-v2/ProjectStore.ts";
 import * as ProviderAdapterRegistry from "../orchestration-v2/ProviderAdapterRegistry.ts";
 import * as ResourceCleanupService from "../orchestration-v2/ResourceCleanupService.ts";
 import * as ProviderReplayHarness from "../orchestration-v2/testkit/ProviderReplayHarness.ts";
@@ -76,6 +77,7 @@ const adapter = {
 const layerDatabase = SqlitePersistence.layerMemory;
 const layerOrchestration = Layer.mergeAll(
   layerDatabase,
+  ProjectStore.layer.pipe(Layer.provide(layerDatabase)),
   ProjectionStore.layer.pipe(Layer.provide(layerDatabase)),
   EffectOutbox.layer.pipe(Layer.provide(layerDatabase)),
   ProviderReplayHarness.layerWithRegistry(
@@ -1497,6 +1499,30 @@ it.effect(
       };
       const iconPath = resolveAttachmentPath({ attachmentsDir, attachment: file })!;
       yield* fs.writeFile(iconPath, PNG);
+      const projectId = ProjectId.make("project:guest-share-service");
+      const at = DateTime.formatIso(yield* DateTime.now);
+      yield* (yield* ProjectStore.ProjectStoreV2).apply({
+        sequence: 1,
+        eventId: EventId.make("event-export-project"),
+        aggregateKind: "project",
+        aggregateId: projectId,
+        occurredAt: at,
+        commandId: null,
+        causationEventId: null,
+        correlationId: null,
+        metadata: {},
+        type: "project.created",
+        payload: {
+          projectId,
+          title: "Workspace",
+          workspaceRoot: attachmentsDir,
+          defaultModelSelection: null,
+          scripts: [],
+          createdAt: at,
+          updatedAt: at,
+        },
+      });
+      yield* fs.writeFile(`${attachmentsDir}/chart 1.png`, PNG);
       const audio = {
         type: "file" as const,
         id: ChatAttachmentId.make(createAttachmentId(threadId)!),
@@ -1579,6 +1605,29 @@ it.effect(
           text: "Review the layout",
         },
         {
+          ...user,
+          id: TurnItemId.make("internal-follow-up"),
+          ordinal: 8,
+          messageId: MessageId.make("internal-follow-up"),
+          nodeId: subagentId,
+          text: "Check the navigation too",
+        },
+        {
+          ...base,
+          type: "subagent",
+          id: TurnItemId.make("nested-task"),
+          ordinal: 9,
+          nodeId: subagentId,
+          subagentId: NodeId.make("navigation-reviewer"),
+          driver: adapter.driver,
+          providerInstanceId: instanceId,
+          origin: "provider_native",
+          childThreadId: null,
+          prompt: "Test back navigation",
+          result: "Back navigation works",
+          title: "Navigation",
+        },
+        {
           ...base,
           type: "assistant_message",
           id: TurnItemId.make("child"),
@@ -1596,7 +1645,7 @@ it.effect(
           id: TurnItemId.make("parent"),
           ordinal: 6,
           messageId: MessageId.make("answer"),
-          text: `**Done**\n\n![](<${iconPath}>)\n\n<script>alert('no')</script>\n\n![remote](https://invalid.example/tracker) [bad](javascript:evil)`,
+          text: `**Done**\n\n![](<${iconPath}>)\n\n![Chart](./chart%201.png)\n\n<script>alert('no')</script>\n\n![remote](https://invalid.example/tracker) [bad](javascript:evil)`,
           streaming: false,
         },
       ];
@@ -1618,15 +1667,21 @@ it.effect(
       );
       const page = yield* exporter.preview(threadId, { ...options, format: "html" });
       if (page?.body._tag !== "html") return assert.fail("Expected a page");
-      assert.equal(page.mediaCount, 3);
+      assert.equal(page.mediaCount, 4);
       assert.equal(page.omittedMediaCount, 2);
-      assert.equal(page.subagentCount, 1);
+      assert.equal(page.subagentCount, 2);
       assert.match(
         page.body.html,
         /<details>.*Design check.*Review the layout.*Nested answer.*Looks good\..*<\/details>/s,
       );
       assert.include(page.body.html, "<strong>Done</strong>");
+      assert.equal(page.body.html.match(/Review the layout/g)?.length, 1);
+      assert.match(
+        page.body.html,
+        /<details>.*<details>.*Navigation.*Back navigation works.*<\/details>.*Looks good\..*<\/details>/s,
+      );
       assert.include(page.body.html, "data:image/png;base64,");
+      assert.include(page.body.html, '<img alt="Chart" loading="lazy" src="data:image/png;base64,');
       assert.include(page.body.html, "data:audio/wav;base64,");
       assert.notInclude(page.body.html, Buffer.from("private text").toString("base64"));
       const plain = yield* exporter.preview(threadId, {
@@ -1637,8 +1692,10 @@ it.effect(
       if (plain?.body._tag !== "html") return assert.fail("Expected a text-only page");
       assert.equal(plain.subagentCount, 0);
       assert.equal(plain.mediaCount, 0);
-      assert.equal(plain.omittedMediaCount, 3);
+      assert.equal(plain.omittedMediaCount, 4);
       assert.notInclude(plain.body.html, "Nested answer");
+      assert.notInclude(plain.body.html, "Back navigation works");
+      assert.notInclude(plain.body.html, "Check the navigation too");
       assert.notInclude(plain.body.html, "base64,");
       for (const hidden of [
         iconPath,
@@ -1649,6 +1706,13 @@ it.effect(
         "t3-context:",
       ])
         assert.notInclude(page.body.html, hidden);
+      const nested = yield* exporter.preview(threadId, { ...options, format: "markdown" });
+      if (nested?.body._tag !== "markdown") return assert.fail("Expected nested Markdown");
+      assert.include(
+        nested.body.text,
+        "### Agent instruction\n\n```text\nCheck the navigation too",
+      );
+      assert.include(nested.body.text, "### Subagent · Navigation");
       const document = yield* exporter.preview(threadId, {
         format: "markdown",
         includeSubagents: false,

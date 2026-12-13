@@ -462,7 +462,7 @@ export const layerProduction = Layer.mergeAll(
   layerFeedbackStoreProvided,
   ChatShareService.layer.pipe(
     Layer.provideMerge(ChatExportService.layer),
-    Layer.provide(layerThreadManagementProvided),
+    Layer.provide(Layer.merge(layerThreadManagementProvided, ProjectStore.layer)),
   ),
   GuestShareService.layer.pipe(Layer.provide(layerOrchestratorProvided)),
   UsageLimitRecoveryWorker.layer.pipe(

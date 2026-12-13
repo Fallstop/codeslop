@@ -5,10 +5,12 @@ import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Semaphore from "effect/Semaphore";
 
 import { resolveAttachmentPath } from "../attachmentStore.ts";
 import { ServerConfig } from "../config.ts";
+import { ProjectStoreV2 } from "../orchestration-v2/ProjectStore.ts";
 import {
   ThreadManagementService,
   ThreadTranscriptTooLargeError,
@@ -59,6 +61,7 @@ function isChatMedia(mime: string, bytes: Uint8Array) {
 
 const make = Effect.gen(function* () {
   const threads = yield* ThreadManagementService;
+  const projects = yield* ProjectStoreV2;
   const fs = yield* FileSystem.FileSystem;
   const { attachmentsDir } = yield* ServerConfig;
   const hash = yield* Digest.Digest;
@@ -135,10 +138,18 @@ const make = Effect.gen(function* () {
         body: { _tag: "markdown", text: chatMarkdown(title, entries) },
       } satisfies ChatExportPreview;
     }
+    let workspaceRoot = shell.worktreePath;
+    if (options.includeMedia && !workspaceRoot) {
+      const project = yield* projects.get(shell.projectId).pipe(
+        Effect.map(Option.getOrNull),
+        Effect.orElseSucceed(() => null),
+      );
+      workspaceRoot = project?.workspaceRoot ?? null;
+    }
     const chunks: Array<string> = [];
     let remaining = MAX_MEDIA_BYTES;
     let mediaReads = 0;
-    for (const part of chatPageParts(title, entries)) {
+    for (const part of chatPageParts(title, entries, workspaceRoot)) {
       if (typeof part === "string") {
         chunks.push(part);
         continue;

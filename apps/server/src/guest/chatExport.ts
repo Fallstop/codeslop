@@ -169,11 +169,16 @@ export function chatTranscript(options: ChatExportOptions) {
       const owner = (parent && tasks.get(parent)) || (node && nodes.get(node));
       if (owner && owner !== entry) {
         if (
-          entry.attachments.length ||
-          (entry.text !== owner.result && entry.text !== owner.text) ||
-          entry.kind === "subagent"
+          entry.kind !== "subagent" &&
+          !entry.attachments.length &&
+          (entry.text === owner.result || entry.text === owner.text)
         )
-          owner.children.push(entry);
+          continue;
+        owner.children.push(
+          entry.kind === "prompt"
+            ? { ...entry, kind: "task", speaker: "Agent instruction" }
+            : entry,
+        );
       } else entries.push(entry);
     }
     return {

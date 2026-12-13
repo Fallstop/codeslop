@@ -416,7 +416,7 @@ function ExportPreview({
   );
 }
 
-export function ChatExportDialog({
+function ChatExportDialog({
   threadRef,
   onClose,
 }: {

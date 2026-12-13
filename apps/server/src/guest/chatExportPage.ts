@@ -1,5 +1,5 @@
 import type { ChatAttachment } from "@t3tools/contracts";
-import { markdownDestinationHostPath } from "@t3tools/shared/markdownLinks";
+import { classifyMarkdownImageSource } from "@t3tools/shared/markdownLinks";
 import { chatMarkdownImageSource, parseChatMarkdown } from "@t3tools/shared/markdownPipeline";
 
 import { MAX_MARKDOWN_LENGTH, type ChatEntry } from "./chatExport.ts";
@@ -106,7 +106,7 @@ const TAGS = new Set([
 type ChatNode = ReturnType<typeof parseChatMarkdown>["children"][number];
 type Part = string | ChatMediaSource;
 
-function markdown(text: string, out: Array<Part>) {
+function markdown(text: string, out: Array<Part>, workspaceRoot: string | null) {
   const visit = (node: ChatNode, depth: number) => {
     if (node.type === "text") {
       out.push(escape(node.value));
@@ -115,10 +115,13 @@ function markdown(text: string, out: Array<Part>) {
     if (node.type !== "element" || depth > 100) return;
     const { tagName: tag, properties } = node;
     if (tag === "img") {
-      const source = chatMarkdownImageSource(properties);
+      const source = classifyMarkdownImageSource(
+        chatMarkdownImageSource(properties)?.classifiedSrc,
+        workspaceRoot,
+      );
       out.push({
         type: "embed",
-        path: source ? markdownDestinationHostPath(source.classifiedSrc) : null,
+        path: source._tag === "WorkspaceFile" ? source.path : null,
         alt: typeof properties.alt === "string" ? properties.alt : "",
       });
       return;
@@ -148,7 +151,11 @@ function markdown(text: string, out: Array<Part>) {
   for (const node of parseChatMarkdown(text).children) visit(node, 0);
 }
 
-export function chatPageParts(title: string, entries: ReadonlyArray<ChatEntry>) {
+export function chatPageParts(
+  title: string,
+  entries: ReadonlyArray<ChatEntry>,
+  workspaceRoot: string | null,
+) {
   const day = entries[0]?.time.slice(0, 10) ?? "";
   const out: Array<Part> = [
     `<!doctype html><html lang="en"><head><meta charset="utf-8">
@@ -167,7 +174,7 @@ export function chatPageParts(title: string, entries: ReadonlyArray<ChatEntry>) 
       for (const child of entry.children) write(child);
       if (entry.result) {
         out.push("<h4>Result</h4>");
-        markdown(entry.result, out);
+        markdown(entry.result, out, workspaceRoot);
       }
       out.push("</details>");
       return;
@@ -175,7 +182,7 @@ export function chatPageParts(title: string, entries: ReadonlyArray<ChatEntry>) 
     const stamp = entry.time.slice(0, 10) === day ? "" : entry.time.slice(0, 10) + " ";
     out.push(`<article class="${entry.kind}"><div class="byline">${escape(entry.speaker)}
 <time datetime="${entry.time}">${stamp}${entry.time.slice(11, 16)} UTC</time></div><div class="content">`);
-    if (entry.kind === "reply") markdown(entry.text, out);
+    if (entry.kind === "reply") markdown(entry.text, out, workspaceRoot);
     else out.push(`<div class="plain">${escape(entry.text)}</div>`);
     for (const file of entry.attachments) out.push({ type: "attachment", file });
     out.push("</div></article>");
