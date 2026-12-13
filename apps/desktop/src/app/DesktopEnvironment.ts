@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - state-home resolution runs before Electron is ready, where the FileSystem service would suspend.
+// oxlint-disable effecttsgo/node-builtin-import -- state-home resolution runs before Electron is ready, where the FileSystem service would suspend.
 import type {
   DesktopAppBranding,
   DesktopAppStageLabel,

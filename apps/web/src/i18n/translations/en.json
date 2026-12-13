@@ -291,6 +291,31 @@
   "961568ec31c542e9": [["first"], " and ", ["second"]],
   "ece098da718ddc46": [["first"], ", and ", ["last"]],
   "4a6cef2560bb9a7d": [["first"], ", ", ["rest"]],
+  "d297acf8261b7389": "another machine",
+  "3c8bc52e08e9d7d9": [
+    "This thread continues on ",
+    ["machine"],
+    ". Take it back to work on it here."
+  ],
+  "87b4b6871e1da6ba": ["This thread is being handed off to ", ["machine"], "."],
+  "db330a304b3c7a17": "Not connected",
+  "a0cdd30d214f384b": ["Update ", ["machine"], " to hand off threads"],
+  "8fcd743d97d395fd": "This project has no git remote",
+  "6bba2cd90f7c89db": [["repository"], " isn't open there"],
+  "610f690897df98c1": "This repository",
+  "26c6c4aa241d5d38": "This thread is not being handed off.",
+  "4eb1d48add7ff346": "The handoff has not landed yet.",
+  "3b15335c98ce4d19": "Stopping the agent here and packing up the work.",
+  "1c5ed134ef8c75af": ["Copying the session (", ["percent"], "%)."],
+  "7734099f330c59fe": "Checking out the work on the other machine.",
+  "b68d8af4024e38f1": ["Continued from ", ["machine"]],
+  "fb42c426a7469f93": "The agent's own session could not move, so it picks up from the conversation.",
+  "5d761c2335af6676": ["Handing off to ", ["machine"], "…"],
+  "9254c0854f525677": ["Ready to move to ", ["machine"]],
+  "70a26386c6bf4715": "The work is packed up. Continue to finish moving it from this device.",
+  "bb9976e426dbdc7b": ["Handoff to ", ["machine"], " failed"],
+  "6183e73a79ca923e": ["Continued on ", ["machine"]],
+  "8481753a2933f00d": "This thread is a record here. Hand it back, or take it back to keep working.",
   "ecc6d3027eee509d": "Normal",
   "4d4fa2e9cff279f9": [["label"], " On"],
   "c3ebf54d06929c29": [["label"], " Off"],
@@ -2970,6 +2995,9 @@
   "411d03de29e6b341": "Your DNS or firewall may be blocking Slop Connect. Try another network, such as a different Wi-Fi or mobile data.",
   "6fe2a1d2cdd2b639": "It may be overloaded, asleep, or off the network.",
   "94bf1f38fc8b649e": [["host"], " did not confirm the message within 60 seconds."],
+  "b3d98ecf314e3e24": "The handoff could not reach the other machine.",
+  "bd79950d153b0eef": "The handoff was cancelled.",
+  "136b27d06879b058": "The staged handoff ended early. Retry the handoff.",
   "43f8b64a91308514": "Git URL",
   "6e7f53f8debf9323": "URL",
   "ea08b989910e23f7": "Enter the full owner/repository name.",
@@ -3396,6 +3424,7 @@
       }
     ]
   ],
+  "63f1ee280ee85423": "The handoff failed.",
   "a338ec1b5745c745": [["count"], "s"],
   "416268289fa2ef0f": [["count"], "m"],
   "87bf9917a9349f91": [["hours"], "h ", ["minutes"], "m"],
@@ -3874,7 +3903,6 @@
       }
     ]
   ],
-  "db330a304b3c7a17": "Not connected",
   "5bd53cc3c8ecec50": "Loading environments",
   "06a6837ef2355d03": "Checking saved environments on this device.",
   "476fd625ccf17b09": "No environments connected",
@@ -8830,6 +8858,14 @@
   "97f8c83ea826b655": "Could not unpin environment",
   "fd9d8d170c75cbb5": "Failed to pin the environment.",
   "4836930a469c8a9c": "Failed to unpin the environment.",
+  "7efcfc2561a7650f": ["Take \"", ["title"], "\" back to this machine?"],
+  "d3ae62a28d6e96e6": [
+    ["machine"],
+    " may still be running it. Anything it changed there stays there."
+  ],
+  "5744ccd2a41c3611": "Could not take the thread back",
+  "814854e414458a9d": ["Could not hand off to ", ["machine"]],
+  "929b786c77babb55": "Could not hand the thread back",
   "d0615e8d78797816": ["Could not create the ", ["label"], " repository"],
   "5c159f439485e134": [["error"], " Use Publish Repository in the Git menu to try again."],
   "2b0b172fde910204": ["Published to ", ["label"]],
@@ -10453,6 +10489,29 @@
   "3156457de567e2e3": "Read-aloud speed",
   "88e63f144acff25e": "Stop reading",
   "912fdb97fe4427d7": "Cancel speech generation",
+  "c534ff3ca7654ee9": "Open the file",
+  "ae1388a3f79fa0d4": "Copy this finding",
+  "a44e89febf8f60d0": "Copy every finding",
+  "d121344cb744b23e": "Open in the pull request diff",
+  "ed8ce6ebc73dc12d": "Open the file",
+  "e39a57514be028e9": "Review",
+  "8fc058e593b58e6f": {
+    "t": "Plural",
+    "i": 1,
+    "d": {
+      "b": {
+        "one": "1 finding",
+        "other": [
+          {
+            "i": 2,
+            "v": "v"
+          },
+          " findings"
+        ]
+      },
+      "t": "p"
+    }
+  },
   "6f0e108a57a89d78": "Pull requests unavailable",
   "f9ccd86b9d22c98c": "Update this environment's codeslop server to browse pull requests.",
   "9d4dd7d1d3c2c1bf": "Issues unavailable",
@@ -11692,6 +11751,10 @@
       }
     ]
   ],
+  "602dd7f32cb72792": "Hand back",
+  "edb27978bbcf0233": "Take back",
+  "bc3f83b031e1496e": "Handoff failed",
+  "8e006abedb347597": "Dismiss handoff note",
   "ef55c7c0c9d77ed5": [
     [
       "count",
@@ -19583,7 +19646,6 @@
   "3c435679d1343fad": "How we handle your data, including the pseudonymous product usage data codeslop collects.",
   "839480a750be0623": ["How we handle your data. ", ["telemetryOff"]],
   "1a71ee097f7eca20": "Notices for dependencies, assets, and optional tools used by codeslop.",
-  "e39a57514be028e9": "Review",
   "7c0512387c3a42ea": "Stable",
   "3476687eaa175b32": "Nightly",
   "0dde92a0e2d0258a": "Latest",
@@ -22709,7 +22771,6 @@
     " ",
     "The last version that did keeps running."
   ],
-  "ed8ce6ebc73dc12d": "Open the file",
   "145e1f7503ba3b2c": [
     "This environment has no run with that link.",
     " ",

@@ -1,3 +1,4 @@
+import { m } from "../i18n/messages";
 import { useAtomValue } from "@effect/atom-react";
 import type { MachineHandoffProgress } from "@t3tools/client-runtime/operations";
 import { createMachineHandoffClient } from "@t3tools/client-runtime/state/machine-handoff";
@@ -11,6 +12,7 @@ import { environmentProjects } from "./projects";
 import { environmentThreadShells } from "./threads";
 
 export const machineHandoff = createMachineHandoffClient(connectionAtomRuntime, {
+  resolve: m,
   registry: appAtomRegistry,
   threadShellAtom: environmentThreadShells.threadShellAtom,
   presentationsAtom: environmentPresentations.presentationsAtom,

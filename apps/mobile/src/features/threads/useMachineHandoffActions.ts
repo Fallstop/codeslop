@@ -1,3 +1,5 @@
+import { msg, useMessages } from "gt-react-native";
+import { m } from "../../i18n/messages";
 import { useAtomValue } from "@effect/atom-react";
 import type { MenuAction } from "@react-native-menu/menu";
 import {
@@ -24,7 +26,7 @@ function confirm(input: {
 }) {
   if (process.env.EXPO_OS === "ios") {
     Alert.alert(input.title, input.message, [
-      { text: "Cancel", style: "cancel" },
+      { text: m(msg("Cancel")), style: "cancel" },
       { text: input.confirmText, onPress: input.onConfirm },
     ]);
     return;
@@ -37,6 +39,7 @@ function confirm(input: {
  * the handler for them. Matches the web thread menu.
  */
 export function useMachineHandoffActions(thread: EnvironmentThreadShell) {
+  const resolve = useMessages();
   const environments = useAtomValue(machineHandoff.environmentsAtom);
   const cancel = useAtomCommand(threadEnvironment.cancelMachineHandoff, { reportFailure: false });
 
@@ -47,19 +50,25 @@ export function useMachineHandoffActions(thread: EnvironmentThreadShell) {
         ? [
             {
               id: "hand-back",
-              title: `Hand back from ${machineHandoffLabel(handoff.target)}`,
+              title: resolve(
+                msg`Hand back from ${{ machine: machineHandoffLabel(handoff.target, resolve) }}`,
+              ),
               image: "arrow.left.arrow.right",
             },
-            { id: "take-back", title: "Take back here", image: "arrow.uturn.backward" },
+            {
+              id: "take-back",
+              title: resolve(msg("Take back here")),
+              image: "arrow.uturn.backward",
+            },
           ]
-        : [{ id: "cancel-handoff", title: "Cancel handoff", image: "xmark" }];
+        : [{ id: "cancel-handoff", title: resolve(msg("Cancel handoff")), image: "xmark" }];
     }
     const targets = machineHandoff.targetsFor(thread, environments);
     if (targets.length === 0) return [];
     return [
       {
         id: "hand-off",
-        title: "Hand off to",
+        title: resolve(msg("Hand off to")),
         image: "arrow.left.arrow.right",
         subactions: targets.map((target) => ({
           id: `${HAND_OFF_PREFIX}${target.environmentId}`,
@@ -70,7 +79,7 @@ export function useMachineHandoffActions(thread: EnvironmentThreadShell) {
         })),
       },
     ];
-  }, [environments, thread]);
+  }, [environments, thread, resolve]);
 
   const run = useCallback(
     async (action: MachineHandoffAction, failureTitle: string) => {
@@ -87,17 +96,19 @@ export function useMachineHandoffActions(thread: EnvironmentThreadShell) {
     });
     if (result._tag === "Failure") {
       Alert.alert(
-        "Could not take the thread back",
-        "Try again when the thread's machine is reachable.",
+        m(msg("Could not take the thread back")),
+        m(msg("Try again when the thread's machine is reachable.")),
       );
     }
   }, [cancel, thread]);
 
   const takeBack = useCallback(() => {
     confirm({
-      title: "Take this thread back?",
-      message: `${machineHandoffLabel(thread.machineHandoff?.target)} may still be running it. Anything it changed there stays there.`,
-      confirmText: "Take back",
+      title: m(msg("Take this thread back?")),
+      message: m(
+        msg`${{ machine: machineHandoffLabel(thread.machineHandoff?.target, m) }} may still be running it. Anything it changed there stays there.`,
+      ),
+      confirmText: m(msg("Take back")),
       onConfirm: () => void cancelHandoff(),
     });
   }, [cancelHandoff, thread.machineHandoff]);
@@ -117,7 +128,7 @@ export function useMachineHandoffActions(thread: EnvironmentThreadShell) {
               target,
               continueWork: threadRuntimeIsActive(thread.runtime),
             },
-            `Could not hand off to ${target.label}`,
+            m(msg`Could not hand off to ${{ machine: target.label }}`),
           );
         }
         return true;
@@ -130,7 +141,7 @@ export function useMachineHandoffActions(thread: EnvironmentThreadShell) {
           takeBack();
           return true;
         case "hand-back":
-          void run({ type: "hand-back" }, "Could not hand the thread back");
+          void run({ type: "hand-back" }, m(msg("Could not hand the thread back")));
           return true;
         default:
           return false;

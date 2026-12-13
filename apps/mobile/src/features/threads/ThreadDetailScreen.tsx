@@ -2181,7 +2181,7 @@ function ThreadDetailBody(
                         projectCwd={props.threadCwd ?? props.projectWorkspaceRoot}
                         // Keep follow-ups in the draft until server creation succeeds, or rejection strands them in the outbox.
                         sendBlockedReason={
-                          machineHandoffSendBlockReason(props.selectedThread) ??
+                          machineHandoffSendBlockReason(props.selectedThread, messages) ??
                           (props.draftMode
                             ? props.draftMode.sendBlockedReason
                             : props.missingWorkspace && props.queuedRunEdit === null

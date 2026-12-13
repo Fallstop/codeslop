@@ -1,3 +1,5 @@
+import { msg } from "gt-react";
+import { m } from "../i18n/messages";
 import { machineHandoffLabel } from "@t3tools/client-runtime/machine-handoff";
 import {
   threadRuntimeIsActive,
@@ -37,7 +39,7 @@ export function readThreadActionMenuHandoffState(
         ? null
         : {
             status: handoff.state === "completed" ? "elsewhere" : "moving",
-            targetLabel: machineHandoffLabel(handoff.target),
+            targetLabel: machineHandoffLabel(handoff.target, m),
           },
   };
 }
@@ -50,12 +52,14 @@ function handoffFailed(title: string, description: string) {
 async function confirmTakeBack(thread: EnvironmentThreadShell): Promise<boolean> {
   const api = readLocalApi();
   if (!api) return false;
-  const label = machineHandoffLabel(thread.machineHandoff?.target);
+  const label = machineHandoffLabel(thread.machineHandoff?.target, m);
   const confirmed = await settlePromise(() =>
     api.dialogs.confirm(
       [
-        `Take "${thread.title}" back to this machine?`,
-        `${label} may still be running it. Anything it changed there stays there.`,
+        m(msg`Take "${{ title: thread.title }}" back to this machine?`),
+        m(
+          msg`${{ machine: label }} may still be running it. Anything it changed there stays there.`,
+        ),
       ].join("\n"),
     ),
   );
@@ -77,8 +81,8 @@ export function useMachineHandoffActions() {
     if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
       const failure = squashAtomCommandFailure(result);
       handoffFailed(
-        "Could not take the thread back",
-        failure instanceof Error ? failure.message : "An error occurred.",
+        m(msg("Could not take the thread back")),
+        failure instanceof Error ? failure.message : m(msg("An error occurred.")),
       );
     }
   };
@@ -96,7 +100,8 @@ export function useMachineHandoffActions() {
         // A thread that was working keeps working on the other machine.
         continueWork: threadRuntimeIsActive(thread.runtime),
       });
-      if (failure !== null) handoffFailed(`Could not hand off to ${target.label}`, failure);
+      if (failure !== null)
+        handoffFailed(m(msg`Could not hand off to ${{ machine: target.label }}`), failure);
       return true;
     }
     switch (action) {
@@ -108,7 +113,7 @@ export function useMachineHandoffActions() {
         return true;
       case "hand-back": {
         const failure = await runMachineHandoffAction(thread, { type: "hand-back" });
-        if (failure !== null) handoffFailed("Could not hand the thread back", failure);
+        if (failure !== null) handoffFailed(m(msg("Could not hand the thread back")), failure);
         return true;
       }
       default:

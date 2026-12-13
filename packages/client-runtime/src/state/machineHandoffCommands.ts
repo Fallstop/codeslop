@@ -1,3 +1,4 @@
+import { msg, type M } from "gt-i18n";
 /**
  * The one command spanning two environments; `EnvironmentRegistry.run` only
  * swaps the supervisor, so calls for both nest inside one effect. `singleFlight`
@@ -105,6 +106,7 @@ function createMachineHandoffCommandAtoms<R, E>(
     E
   >,
   options: {
+    readonly resolve: M;
     readonly threadShellAtom: (ref: {
       readonly environmentId: EnvironmentId;
       readonly threadId: ThreadId;
@@ -140,7 +142,9 @@ function createMachineHandoffCommandAtoms<R, E>(
           Effect.provide(context),
           Effect.mapError(
             (cause) =>
-              new MachineHandoffTransferError({ message: describeMachineHandoffFailure(cause) }),
+              new MachineHandoffTransferError({
+                message: describeMachineHandoffFailure(cause, options.resolve),
+              }),
           ),
         );
       const origin = input.origin;
@@ -160,6 +164,7 @@ function createMachineHandoffCommandAtoms<R, E>(
         input.mode === "resume" || before?.id !== handoffId ? undefined : before.startedAt;
       let seen = input.mode === "resume";
       return yield* runMachineHandoff({
+        resolve: options.resolve,
         resume: input.mode === "resume",
         ports: {
           start: inEnvironment(
@@ -246,6 +251,7 @@ export function createMachineHandoffClient<R, E>(
     E
   >,
   options: {
+    readonly resolve: M;
     readonly registry: AtomRegistry.AtomRegistry;
     readonly threadShellAtom: (ref: {
       readonly environmentId: EnvironmentId;
@@ -298,6 +304,7 @@ export function createMachineHandoffClient<R, E>(
     );
     if (own?.supportsHandoff !== true) return [];
     return planMachineHandoffTargets({
+      resolve: options.resolve,
       originEnvironmentId: thread.environmentId,
       originProject: own.projects.find((project) => project.id === thread.projectId) ?? null,
       environments,
@@ -310,6 +317,7 @@ export function createMachineHandoffClient<R, E>(
     action: MachineHandoffAction,
   ): Promise<string | null> => {
     const planned = planMachineHandoffRun({
+      resolve: options.resolve,
       thread,
       action,
       environments: options.registry.get(environmentsAtom),
@@ -324,7 +332,7 @@ export function createMachineHandoffClient<R, E>(
     });
     if (result._tag === "Success" || isAtomCommandInterrupted(result)) return null;
     const failure = squashAtomCommandFailure(result);
-    return failure instanceof Error ? failure.message : "The handoff failed.";
+    return failure instanceof Error ? failure.message : options.resolve(msg("The handoff failed."));
   };
 
   return { ...atoms, environmentsAtom, targetsFor, runAction };

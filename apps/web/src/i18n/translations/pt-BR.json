@@ -311,6 +311,31 @@
   "961568ec31c542e9": [["first"], " e ", ["second"]],
   "ece098da718ddc46": [["first"], " e ", ["last"]],
   "4a6cef2560bb9a7d": [["first"], ", ", ["rest"]],
+  "d297acf8261b7389": "outra máquina",
+  "3c8bc52e08e9d7d9": [
+    "Esta conversa continua em ",
+    ["machine"],
+    ". Traga-a de volta para trabalhar aqui."
+  ],
+  "87b4b6871e1da6ba": ["Esta conversa está sendo transferida para ", ["machine"], "."],
+  "db330a304b3c7a17": "Não conectado",
+  "a0cdd30d214f384b": ["Atualize ", ["machine"], " para transferir conversas"],
+  "8fcd743d97d395fd": "Este projeto não tem um repositório Git remoto",
+  "6bba2cd90f7c89db": [["repository"], " não está aberto lá"],
+  "610f690897df98c1": "Este repositório",
+  "26c6c4aa241d5d38": "Esta conversa não está sendo transferida.",
+  "4eb1d48add7ff346": "A transferência ainda não foi concluída.",
+  "3b15335c98ce4d19": "Parando o agente aqui e empacotando o trabalho.",
+  "1c5ed134ef8c75af": ["Copiando a sessão (", ["percent"], "%)."],
+  "7734099f330c59fe": "Fazendo checkout do trabalho na outra máquina.",
+  "b68d8af4024e38f1": ["Continuação de ", ["machine"]],
+  "fb42c426a7469f93": "Não foi possível mover a sessão do agente. Ele retomará o trabalho com base na conversa.",
+  "5d761c2335af6676": ["Transferindo para ", ["machine"], "…"],
+  "9254c0854f525677": ["Pronto para mover para ", ["machine"]],
+  "70a26386c6bf4715": "O trabalho foi empacotado. Selecione Continuar para concluir a transferência deste dispositivo.",
+  "bb9976e426dbdc7b": ["Falha ao transferir para ", ["machine"]],
+  "6183e73a79ca923e": ["Continua em ", ["machine"]],
+  "8481753a2933f00d": "Esta conversa fica registrada aqui. Devolva-a ou traga-a de volta para continuar trabalhando.",
   "ecc6d3027eee509d": "Normal",
   "4d4fa2e9cff279f9": [["label"], " ativado"],
   "c3ebf54d06929c29": [["label"], " desativado"],
@@ -3012,6 +3037,9 @@
   "411d03de29e6b341": "Your DNS or firewall may be blocking Slop Connect. Try another network, such as a different Wi-Fi or mobile data.",
   "6fe2a1d2cdd2b639": "Ele pode estar sobrecarregado, em repouso ou fora da rede.",
   "94bf1f38fc8b649e": [["host"], " não confirmou a mensagem em 60 segundos."],
+  "b3d98ecf314e3e24": "Não foi possível acessar a outra máquina para transferir a conversa.",
+  "bd79950d153b0eef": "A transferência foi cancelada.",
+  "136b27d06879b058": "A transferência preparada terminou antes do esperado. Tente novamente.",
   "43f8b64a91308514": "URL do Git",
   "6e7f53f8debf9323": "URL",
   "ea08b989910e23f7": "Digite o nome completo no formato proprietário/repositório.",
@@ -3461,6 +3489,7 @@
       }
     ]
   ],
+  "63f1ee280ee85423": "Falha na transferência.",
   "a338ec1b5745c745": [["count"], "s"],
   "416268289fa2ef0f": [["count"], "min"],
   "87bf9917a9349f91": [["hours"], " h ", ["minutes"], " min"],
@@ -3969,7 +3998,6 @@
       }
     ]
   ],
-  "db330a304b3c7a17": "Não conectado",
   "5bd53cc3c8ecec50": "Carregando ambientes",
   "06a6837ef2355d03": "Verificando os ambientes salvos neste dispositivo.",
   "476fd625ccf17b09": "Nenhum ambiente conectado",
@@ -8734,11 +8762,11 @@
     " usam seu próprio login e o limite de taxa menor dele."
   ],
   "00170ec99e166656": "Instalar",
-  "6f443f3bb9aafcc4": "Cancel handoff",
-  "25a6fd2a4147ec97": ["Hand back from ", ["machine"]],
-  "5d4b98d0587861f6": "Take back here",
+  "6f443f3bb9aafcc4": "Cancelar transferência",
+  "25a6fd2a4147ec97": ["Devolver de ", ["machine"]],
+  "5d4b98d0587861f6": "Trazer de volta para cá",
   "259dc9b2812c5a0f": ["Hand off to ", ["machine"]],
-  "3c3d9416a7de5b75": "Hand off to",
+  "3c3d9416a7de5b75": "Transferir para",
   "6a8b89b94e69fc3b": "Copiar",
   "c5fc2d75a8e09dbd": "Caminho",
   "e33e526a47f7ef55": "Branch",
@@ -8997,6 +9025,14 @@
   "97f8c83ea826b655": "Não foi possível desafixar o ambiente",
   "fd9d8d170c75cbb5": "Falha ao fixar o ambiente.",
   "4836930a469c8a9c": "Falha ao desafixar o ambiente.",
+  "7efcfc2561a7650f": ["Trazer “", ["title"], "” de volta para esta máquina?"],
+  "d3ae62a28d6e96e6": [
+    ["machine"],
+    " ainda pode estar trabalhando nesta conversa. As alterações feitas lá ficam lá."
+  ],
+  "5744ccd2a41c3611": "Não foi possível trazer a conversa de volta",
+  "814854e414458a9d": ["Não foi possível transferir para ", ["machine"]],
+  "929b786c77babb55": "Não foi possível devolver a conversa",
   "d0615e8d78797816": ["Não foi possível criar o repositório no ", ["label"]],
   "5c159f439485e134": [
     ["error"],
@@ -10640,6 +10676,29 @@
   "3156457de567e2e3": "Velocidade de leitura em voz alta",
   "88e63f144acff25e": "Parar leitura",
   "912fdb97fe4427d7": "Cancelar geração de voz",
+  "c534ff3ca7654ee9": "Abrir o arquivo",
+  "ae1388a3f79fa0d4": "Copiar esta observação",
+  "a44e89febf8f60d0": "Copiar todas as observações",
+  "d121344cb744b23e": "Abrir nas diferenças do pull request",
+  "ed8ce6ebc73dc12d": "Abrir o arquivo",
+  "e39a57514be028e9": "Revisar",
+  "8fc058e593b58e6f": {
+    "t": "Plural",
+    "i": 1,
+    "d": {
+      "b": {
+        "one": "1 observação",
+        "other": [
+          {
+            "i": 2,
+            "v": "v"
+          },
+          " observações"
+        ]
+      },
+      "t": "p"
+    }
+  },
   "6f0e108a57a89d78": "Pull requests indisponíveis",
   "f9ccd86b9d22c98c": "Update this environment's codeslop server to browse pull requests.",
   "9d4dd7d1d3c2c1bf": "Issues indisponíveis",
@@ -11899,6 +11958,10 @@
       }
     ]
   ],
+  "602dd7f32cb72792": "Devolver",
+  "edb27978bbcf0233": "Trazer de volta",
+  "bc3f83b031e1496e": "Falha na transferência",
+  "8e006abedb347597": "Dispensar aviso de transferência",
   "ef55c7c0c9d77ed5": [
     [
       "count",
@@ -19818,7 +19881,6 @@
   "3c435679d1343fad": "How we handle your data, including the pseudonymous product usage data codeslop collects.",
   "839480a750be0623": ["Como tratamos seus dados. ", ["telemetryOff"]],
   "1a71ee097f7eca20": "Notices for dependencies, assets, and optional tools used by codeslop.",
-  "e39a57514be028e9": "Revisar",
   "7c0512387c3a42ea": "Estável",
   "3476687eaa175b32": "Nightly",
   "0dde92a0e2d0258a": "Mais recente",
@@ -23004,7 +23066,6 @@
     " ",
     "A última versão que carregou continua em execução."
   ],
-  "ed8ce6ebc73dc12d": "Abrir o arquivo",
   "145e1f7503ba3b2c": [
     "Este ambiente não tem nenhuma execução com esse link.",
     " ",

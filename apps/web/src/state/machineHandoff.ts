@@ -1,3 +1,4 @@
+import { m } from "../i18n/messages";
 import { useAtomValue } from "@effect/atom-react";
 import type {
   MachineHandoffAction,
@@ -16,6 +17,7 @@ import { environmentProjects } from "./projects";
 import { environmentThreadShells } from "./threads";
 
 const machineHandoff = createMachineHandoffClient(connectionAtomRuntime, {
+  resolve: m,
   registry: appAtomRegistry,
   threadShellAtom: environmentThreadShells.threadShellAtom,
   presentationsAtom: environmentPresentations.presentationsAtom,

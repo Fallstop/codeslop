@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - a standalone script that prints SQL.
+// oxlint-disable effecttsgo/node-builtin-import -- a standalone script that prints SQL.
 // Prints a psql script applying pending migrations to a self-hosted relay database:
 //   node scripts/self-hosted-migrations.ts | psql -v ON_ERROR_STOP=1 <database-url>
 import * as NodeFS from "node:fs";

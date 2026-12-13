@@ -1,3 +1,4 @@
+import { msg, useMessages } from "gt-react";
 import {
   machineHandoffBanner,
   type MachineHandoffBannerAction,
@@ -13,17 +14,18 @@ import { stackedThreadToast, toastManager } from "../ui/toast";
 import type { ComposerBannerStackItem } from "./ComposerBannerStack";
 
 const ACTION_LABELS: Record<MachineHandoffBannerAction, string> = {
-  cancel: "Cancel",
-  continue: "Continue",
-  retry: "Retry",
-  "hand-back": "Hand back",
-  "take-back": "Take back",
+  cancel: msg("Cancel"),
+  continue: msg("Continue"),
+  retry: msg("Retry"),
+  "hand-back": msg("Hand back"),
+  "take-back": msg("Take back"),
 };
 
 /** The composer banner for a thread that is moving, moved, or arrived from another machine. */
 export function useMachineHandoffBannerItem(
   thread: EnvironmentThreadShell | null,
 ): ComposerBannerStackItem | null {
+  const resolve = useMessages();
   const progress = useMachineHandoffProgress(thread?.machineHandoff?.id ?? null);
   const handleMenuAction = useMachineHandoffActions();
   const [busy, setBusy] = useState(false);
@@ -40,7 +42,11 @@ export function useMachineHandoffBannerItem(
         const failure = await runMachineHandoffAction(thread, { type: action });
         if (failure !== null) {
           toastManager.add(
-            stackedThreadToast({ type: "error", title: "Handoff failed", description: failure }),
+            stackedThreadToast({
+              type: "error",
+              title: resolve(msg("Handoff failed")),
+              description: failure,
+            }),
           );
         }
       } else {
@@ -59,7 +65,7 @@ export function useMachineHandoffBannerItem(
   };
 
   if (thread === null) return null;
-  const banner = machineHandoffBanner(thread, progress);
+  const banner = machineHandoffBanner(thread, progress, resolve);
   if (banner === null) return null;
   const arrivalKey =
     thread.machineHandoff === null && thread.continuedFrom !== null
@@ -85,7 +91,7 @@ export function useMachineHandoffBannerItem(
                   disabled={busy}
                   onClick={() => run(action)}
                 >
-                  {ACTION_LABELS[action]}
+                  {resolve(ACTION_LABELS[action])}
                 </Button>
               ))}
             </>
@@ -94,7 +100,7 @@ export function useMachineHandoffBannerItem(
     ...(arrivalKey === null
       ? {}
       : {
-          dismissLabel: "Dismiss handoff note",
+          dismissLabel: resolve(msg("Dismiss handoff note")),
           onDismiss: () => setDismissedArrivals((current) => new Set([...current, arrivalKey])),
         }),
   };

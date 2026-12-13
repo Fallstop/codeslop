@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - joins paths for a pure resolver under test.
+// oxlint-disable effecttsgo/node-builtin-import -- joins paths for a pure resolver under test.
 import { assert, describe, it } from "@effect/vitest";
 import * as Option from "effect/Option";
 import * as NodePath from "node:path";

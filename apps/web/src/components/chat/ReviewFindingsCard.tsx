@@ -1,3 +1,4 @@
+import { T, useGT, Plural, Var } from "gt-react";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { type ScopedThreadRef, SourceControlProviderKind } from "@t3tools/contracts";
@@ -113,7 +114,9 @@ function ReviewFindingLocation({
           {label}
           <ExternalLinkIcon aria-hidden className="ml-1 inline size-3 align-[-0.125em]" />
         </TooltipTrigger>
-        <TooltipPopup side="top">Open in the pull request diff</TooltipPopup>
+        <TooltipPopup side="top">
+          <T>Open in the pull request diff</T>
+        </TooltipPopup>
       </Tooltip>
     );
   }
@@ -126,7 +129,9 @@ function ReviewFindingLocation({
         >
           {label}
         </TooltipTrigger>
-        <TooltipPopup side="top">Open the file</TooltipPopup>
+        <TooltipPopup side="top">
+          <T>Open the file</T>
+        </TooltipPopup>
       </Tooltip>
     );
   }
@@ -143,6 +148,7 @@ const ReviewFindingRow = memo(function ReviewFindingRow({
   index: number;
   targets: ReviewFindingTargets;
 }) {
+  const gt = useGT();
   const href = targets.fileUrl?.(finding) ?? null;
   const openFile = targets.openFile ? () => targets.openFile?.(finding) : null;
 
@@ -167,21 +173,23 @@ const ReviewFindingRow = memo(function ReviewFindingRow({
                       type="button"
                       size="icon-xs"
                       variant="ghost"
-                      aria-label="Open the file"
+                      aria-label={gt`Open the file`}
                       onClick={openFile}
                     />
                   }
                 >
                   <FileCodeIcon className="size-3" />
                 </TooltipTrigger>
-                <TooltipPopup side="top">Open the file</TooltipPopup>
+                <TooltipPopup side="top">
+                  <T>Open the file</T>
+                </TooltipPopup>
               </Tooltip>
             ) : null}
             <MessageCopyButton
               text={formatReviewFindingMarkdown(finding)}
               size="icon-xs"
               variant="ghost"
-              label="Copy this finding"
+              label={gt`Copy this finding`}
             />
           </span>
         </div>
@@ -209,15 +217,22 @@ export const ReviewFindingsCard = memo(function ReviewFindingsCard({
   messageText: string;
   threadRef?: ScopedThreadRef | undefined;
 }) {
+  const gt = useGT();
   const targets = useReviewFindingTargets(messageText, threadRef);
 
   return (
     <div className="my-2 overflow-hidden rounded-xl border border-border/80 bg-card/70">
       <div className="flex items-center justify-between gap-2 px-3 py-2 sm:px-4">
         <div className="flex min-w-0 items-center gap-2">
-          <Badge variant="secondary">Review</Badge>
+          <Badge variant="secondary">
+            <T>Review</T>
+          </Badge>
           <p className="truncate text-muted-foreground text-xs tabular-nums">
-            {findings.length === 1 ? "1 finding" : `${findings.length} findings`}
+            <T>
+              <Plural n={findings.length} one="1 finding">
+                <Var>{findings.length}</Var> findings
+              </Plural>
+            </T>
           </p>
         </div>
         <span className="flex items-center gap-2">
@@ -236,7 +251,7 @@ export const ReviewFindingsCard = memo(function ReviewFindingsCard({
             text={formatReviewFindingsMarkdown(findings)}
             size="icon-xs"
             variant="ghost"
-            label="Copy every finding"
+            label={gt`Copy every finding`}
           />
         </span>
       </div>

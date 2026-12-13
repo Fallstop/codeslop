@@ -1,4 +1,4 @@
-import { renderToStaticMarkup } from "react-dom/server";
+import { render } from "../../../test/render";
 import { describe, expect, it } from "vite-plus/test";
 
 import { parseReviewFindings } from "~/reviewFindings";
@@ -17,13 +17,16 @@ const FINDINGS =
     ]),
   ) ?? [];
 
-function render(messageText: string): string {
-  return renderToStaticMarkup(<ReviewFindingsCard findings={FINDINGS} messageText={messageText} />);
+function renderFindings(messageText: string) {
+  return render(<ReviewFindingsCard findings={FINDINGS} messageText={messageText} />);
 }
 
 describe("ReviewFindingsCard", () => {
-  it("links a finding at its line in the pull request diff", () => {
-    const html = render("Reviewed https://github.com/pingdotgg/t3code/pull/2292 at xhigh effort.");
+  it("links a finding at its line in the pull request diff", async () => {
+    await using screen = await renderFindings(
+      "Reviewed https://github.com/pingdotgg/t3code/pull/2292 at xhigh effort.",
+    );
+    const html = screen.container.innerHTML;
 
     // sha256("apps/web/src/main.tsx") is what GitHub names that file's diff.
     expect(html).toContain(
@@ -34,8 +37,9 @@ describe("ReviewFindingsCard", () => {
     expect(html).not.toContain("#diff-R");
   });
 
-  it("shows the summary and the failure scenario as prose", () => {
-    const html = render("Reviewed PR #2292.");
+  it("shows the summary and the failure scenario as prose", async () => {
+    await using screen = await renderFindings("Reviewed PR #2292.");
+    const html = screen.container.innerHTML;
 
     expect(html).toContain("Boots twice.");
     expect(html).toContain("Two roots mount and the composer loses its draft.");
@@ -43,8 +47,9 @@ describe("ReviewFindingsCard", () => {
     expect(html).not.toContain("failure_scenario");
   });
 
-  it("names no pull request when the report names none", () => {
-    const html = render("Reviewed the working tree; here is what I found.");
+  it("names no pull request when the report names none", async () => {
+    await using screen = await renderFindings("Reviewed the working tree; here is what I found.");
+    const html = screen.container.innerHTML;
 
     expect(html).not.toContain("/pull/");
     expect(html).toContain("apps/web/src/main.tsx:51");

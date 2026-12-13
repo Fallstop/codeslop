@@ -319,6 +319,31 @@
   "961568ec31c542e9": [["first"], " und ", ["second"]],
   "ece098da718ddc46": [["first"], " und ", ["last"]],
   "4a6cef2560bb9a7d": [["first"], ", ", ["rest"]],
+  "d297acf8261b7389": "einem anderen Rechner",
+  "3c8bc52e08e9d7d9": [
+    "Dieser Thread wird auf ",
+    ["machine"],
+    " fortgesetzt. Hole ihn zurück, um hier weiterzuarbeiten."
+  ],
+  "87b4b6871e1da6ba": ["Dieser Thread wird an ", ["machine"], " übergeben."],
+  "db330a304b3c7a17": "Nicht verbunden",
+  "a0cdd30d214f384b": ["Aktualisiere ", ["machine"], ", um Threads zu übergeben"],
+  "8fcd743d97d395fd": "Dieses Projekt hat kein Git-Remote",
+  "6bba2cd90f7c89db": [["repository"], " ist dort nicht geöffnet"],
+  "610f690897df98c1": "Dieses Repository",
+  "26c6c4aa241d5d38": "Dieser Thread wird gerade nicht übergeben.",
+  "4eb1d48add7ff346": "Die Übergabe ist noch nicht abgeschlossen.",
+  "3b15335c98ce4d19": "Der Agent wird hier angehalten und die Arbeit wird gepackt.",
+  "1c5ed134ef8c75af": ["Sitzung wird kopiert (", ["percent"], " %)."],
+  "7734099f330c59fe": "Die Arbeit wird auf dem anderen Rechner ausgecheckt.",
+  "b68d8af4024e38f1": ["Fortgesetzt von ", ["machine"]],
+  "fb42c426a7469f93": "Die Sitzung des Agenten ließ sich nicht übertragen. Er setzt die Arbeit anhand des Gesprächs fort.",
+  "5d761c2335af6676": ["Übergabe an ", ["machine"], "…"],
+  "9254c0854f525677": ["Bereit für die Übertragung an ", ["machine"]],
+  "70a26386c6bf4715": "Die Arbeit ist gepackt. Wähle „Fortsetzen“, um die Übertragung von diesem Gerät abzuschließen.",
+  "bb9976e426dbdc7b": ["Übergabe an ", ["machine"], " fehlgeschlagen"],
+  "6183e73a79ca923e": ["Fortgesetzt auf ", ["machine"]],
+  "8481753a2933f00d": "Hier bleibt eine Kopie des Threads. Übergib ihn zurück oder hole ihn zurück, um weiterzuarbeiten.",
   "ecc6d3027eee509d": "Normal",
   "4d4fa2e9cff279f9": [["label"], " an"],
   "c3ebf54d06929c29": [["label"], " aus"],
@@ -3033,6 +3058,9 @@
   "411d03de29e6b341": "Your DNS or firewall may be blocking Slop Connect. Try another network, such as a different Wi-Fi or mobile data.",
   "6fe2a1d2cdd2b639": "Er ist möglicherweise überlastet, im Ruhezustand oder nicht im Netzwerk.",
   "94bf1f38fc8b649e": [["host"], " hat die Nachricht nicht innerhalb von 60 Sekunden bestätigt."],
+  "b3d98ecf314e3e24": "Der andere Rechner war für die Übergabe nicht erreichbar.",
+  "bd79950d153b0eef": "Die Übergabe wurde abgebrochen.",
+  "136b27d06879b058": "Die vorbereitete Übergabe endete vorzeitig. Versuche es erneut.",
   "43f8b64a91308514": "Git-URL",
   "6e7f53f8debf9323": "URL",
   "ea08b989910e23f7": "Gib den vollständigen Namen im Format Besitzer/Repository ein.",
@@ -3501,6 +3529,7 @@
       }
     ]
   ],
+  "63f1ee280ee85423": "Die Übergabe ist fehlgeschlagen.",
   "a338ec1b5745c745": [["count"], " s"],
   "416268289fa2ef0f": [["count"], " Min."],
   "87bf9917a9349f91": [["hours"], " Std. ", ["minutes"], " Min."],
@@ -3993,7 +4022,6 @@
       }
     ]
   ],
-  "db330a304b3c7a17": "Nicht verbunden",
   "5bd53cc3c8ecec50": "Umgebungen werden geladen",
   "06a6837ef2355d03": "Gespeicherte Umgebungen auf diesem Gerät werden geprüft.",
   "476fd625ccf17b09": "Keine Umgebungen verbunden",
@@ -8754,11 +8782,11 @@
     " dein eigenes Login und dessen niedrigeres Rate-Limit."
   ],
   "00170ec99e166656": "Installieren",
-  "6f443f3bb9aafcc4": "Cancel handoff",
-  "25a6fd2a4147ec97": ["Hand back from ", ["machine"]],
-  "5d4b98d0587861f6": "Take back here",
+  "6f443f3bb9aafcc4": "Übergabe abbrechen",
+  "25a6fd2a4147ec97": ["Von ", ["machine"], " zurückgeben lassen"],
+  "5d4b98d0587861f6": "Hierher zurückholen",
   "259dc9b2812c5a0f": ["Hand off to ", ["machine"]],
-  "3c3d9416a7de5b75": "Hand off to",
+  "3c3d9416a7de5b75": "Übergeben an",
   "6a8b89b94e69fc3b": "Kopieren",
   "c5fc2d75a8e09dbd": "Pfad",
   "e33e526a47f7ef55": "Branch",
@@ -9041,6 +9069,14 @@
   "97f8c83ea826b655": "Umgebung konnte nicht losgelöst werden",
   "fd9d8d170c75cbb5": "Die Umgebung konnte nicht angeheftet werden.",
   "4836930a469c8a9c": "Die Umgebung konnte nicht losgelöst werden.",
+  "7efcfc2561a7650f": ["„", ["title"], "“ auf diesen Rechner zurückholen?"],
+  "d3ae62a28d6e96e6": [
+    ["machine"],
+    " arbeitet möglicherweise noch daran. Dort vorgenommene Änderungen bleiben dort."
+  ],
+  "5744ccd2a41c3611": "Thread konnte nicht zurückgeholt werden",
+  "814854e414458a9d": ["Übergabe an ", ["machine"], " nicht möglich"],
+  "929b786c77babb55": "Thread konnte nicht zurückgegeben werden",
   "d0615e8d78797816": ["Das ", ["label"], "-Repository konnte nicht erstellt werden"],
   "5c159f439485e134": [
     ["error"],
@@ -10698,6 +10734,29 @@
   "3156457de567e2e3": "Vorlesegeschwindigkeit",
   "88e63f144acff25e": "Vorlesen beenden",
   "912fdb97fe4427d7": "Sprachausgabe abbrechen",
+  "c534ff3ca7654ee9": "Datei öffnen",
+  "ae1388a3f79fa0d4": "Diesen Hinweis kopieren",
+  "a44e89febf8f60d0": "Alle Hinweise kopieren",
+  "d121344cb744b23e": "Im Diff des Pull Requests öffnen",
+  "ed8ce6ebc73dc12d": "Datei öffnen",
+  "e39a57514be028e9": "Review",
+  "8fc058e593b58e6f": {
+    "t": "Plural",
+    "i": 1,
+    "d": {
+      "b": {
+        "one": "1 Hinweis",
+        "other": [
+          {
+            "i": 2,
+            "v": "v"
+          },
+          " Hinweise"
+        ]
+      },
+      "t": "p"
+    }
+  },
   "6f0e108a57a89d78": "Pull Requests nicht verfügbar",
   "f9ccd86b9d22c98c": "Update this environment's codeslop server to browse pull requests.",
   "9d4dd7d1d3c2c1bf": "Issues nicht verfügbar",
@@ -11979,6 +12038,10 @@
       }
     ]
   ],
+  "602dd7f32cb72792": "Zurückgeben",
+  "edb27978bbcf0233": "Zurückholen",
+  "bc3f83b031e1496e": "Übergabe fehlgeschlagen",
+  "8e006abedb347597": "Übergabehinweis schließen",
   "ef55c7c0c9d77ed5": [
     [
       "count",
@@ -19850,7 +19913,6 @@
   "3c435679d1343fad": "How we handle your data, including the pseudonymous product usage data codeslop collects.",
   "839480a750be0623": ["Wie wir mit deinen Daten umgehen. ", ["telemetryOff"]],
   "1a71ee097f7eca20": "Notices for dependencies, assets, and optional tools used by codeslop.",
-  "e39a57514be028e9": "Review",
   "7c0512387c3a42ea": "Stable",
   "3476687eaa175b32": "Nightly",
   "0dde92a0e2d0258a": "Neueste",
@@ -23057,7 +23119,6 @@
     " ",
     "Die letzte funktionierende Version läuft weiter."
   ],
-  "ed8ce6ebc73dc12d": "Datei öffnen",
   "145e1f7503ba3b2c": [
     "Diese Umgebung hat keinen Lauf mit diesem Link.",
     " ",

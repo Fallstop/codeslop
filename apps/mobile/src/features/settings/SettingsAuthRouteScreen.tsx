@@ -14,6 +14,7 @@ import { T3ConnectProfilePage } from "../cloud/T3ConnectProfilePage";
 const USER_PROFILE_CUSTOM_PAGES = [
   {
     path: "t3-connect",
+    // oxlint-disable-next-line t3code/no-untranslated-copy -- product name in the native profile menu.
     label: "Slop Connect",
     icon: "globe",
     content: <T3ConnectProfilePage />,

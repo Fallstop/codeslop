@@ -319,6 +319,31 @@
   "961568ec31c542e9": [["first"], " et ", ["second"]],
   "ece098da718ddc46": [["first"], " et ", ["last"]],
   "4a6cef2560bb9a7d": [["first"], ", ", ["rest"]],
+  "d297acf8261b7389": "un autre ordinateur",
+  "3c8bc52e08e9d7d9": [
+    "Ce fil se poursuit sur ",
+    ["machine"],
+    ". Récupérez-le pour travailler ici."
+  ],
+  "87b4b6871e1da6ba": ["Ce fil est en cours de transfert vers ", ["machine"], "."],
+  "db330a304b3c7a17": "Non connecté",
+  "a0cdd30d214f384b": ["Mettez à jour ", ["machine"], " pour transférer des fils"],
+  "8fcd743d97d395fd": "Ce projet n’a pas de dépôt Git distant",
+  "6bba2cd90f7c89db": [["repository"], " n’y est pas ouvert"],
+  "610f690897df98c1": "Ce dépôt",
+  "26c6c4aa241d5d38": "Ce fil n’est pas en cours de transfert.",
+  "4eb1d48add7ff346": "Le transfert n’est pas encore terminé.",
+  "3b15335c98ce4d19": "Arrêt de l’agent sur cet ordinateur et préparation du travail.",
+  "1c5ed134ef8c75af": ["Copie de la session (", ["percent"], " %)."],
+  "7734099f330c59fe": "Extraction du travail sur l’autre ordinateur.",
+  "b68d8af4024e38f1": ["Reprise depuis ", ["machine"]],
+  "fb42c426a7469f93": "La session de l’agent n’a pas pu être transférée. Il reprend le travail à partir de la conversation.",
+  "5d761c2335af6676": ["Transfert vers ", ["machine"], "…"],
+  "9254c0854f525677": ["Prêt pour le transfert vers ", ["machine"]],
+  "70a26386c6bf4715": "Le travail est prêt. Sélectionnez Continuer pour terminer le transfert depuis cet appareil.",
+  "bb9976e426dbdc7b": ["Échec du transfert vers ", ["machine"]],
+  "6183e73a79ca923e": ["Reprise sur ", ["machine"]],
+  "8481753a2933f00d": "Une copie du fil reste ici. Renvoyez-le ou récupérez-le pour continuer à travailler.",
   "ecc6d3027eee509d": "Normal",
   "4d4fa2e9cff279f9": [["label"], " activé"],
   "c3ebf54d06929c29": [["label"], " désactivé"],
@@ -3035,6 +3060,9 @@
   "411d03de29e6b341": "Your DNS or firewall may be blocking Slop Connect. Try another network, such as a different Wi-Fi or mobile data.",
   "6fe2a1d2cdd2b639": "Il est peut-être surchargé, en veille ou hors réseau.",
   "94bf1f38fc8b649e": [["host"], " n’a pas confirmé le message dans les 60 secondes."],
+  "b3d98ecf314e3e24": "Impossible de joindre l’autre ordinateur pour le transfert.",
+  "bd79950d153b0eef": "Le transfert a été annulé.",
+  "136b27d06879b058": "Le transfert préparé s’est terminé prématurément. Réessayez.",
   "43f8b64a91308514": "URL Git",
   "6e7f53f8debf9323": "URL",
   "ea08b989910e23f7": "Saisissez le nom complet propriétaire/dépôt.",
@@ -3496,6 +3524,7 @@
       }
     ]
   ],
+  "63f1ee280ee85423": "Le transfert a échoué.",
   "a338ec1b5745c745": [["count"], " s"],
   "416268289fa2ef0f": [["count"], " min"],
   "87bf9917a9349f91": [["hours"], " h ", ["minutes"], " min"],
@@ -3992,7 +4021,6 @@
       }
     ]
   ],
-  "db330a304b3c7a17": "Non connecté",
   "5bd53cc3c8ecec50": "Chargement des environnements",
   "06a6837ef2355d03": "Vérification des environnements enregistrés sur cet appareil.",
   "476fd625ccf17b09": "Aucun environnement connecté",
@@ -8753,11 +8781,11 @@
     " utilisent donc votre propre connexion et sa limite de débit plus basse."
   ],
   "00170ec99e166656": "Installer",
-  "6f443f3bb9aafcc4": "Cancel handoff",
-  "25a6fd2a4147ec97": ["Hand back from ", ["machine"]],
-  "5d4b98d0587861f6": "Take back here",
+  "6f443f3bb9aafcc4": "Annuler le transfert",
+  "25a6fd2a4147ec97": ["Renvoyer depuis ", ["machine"]],
+  "5d4b98d0587861f6": "Récupérer ici",
   "259dc9b2812c5a0f": ["Hand off to ", ["machine"]],
-  "3c3d9416a7de5b75": "Hand off to",
+  "3c3d9416a7de5b75": "Transférer vers",
   "6a8b89b94e69fc3b": "Copier",
   "c5fc2d75a8e09dbd": "Chemin",
   "e33e526a47f7ef55": "Branche",
@@ -9015,6 +9043,14 @@
   "97f8c83ea826b655": "Impossible de désépingler l’environnement",
   "fd9d8d170c75cbb5": "Échec de l’épinglage de l’environnement.",
   "4836930a469c8a9c": "Échec du désépinglage de l’environnement.",
+  "7efcfc2561a7650f": ["Récupérer « ", ["title"], " » sur cet ordinateur ?"],
+  "d3ae62a28d6e96e6": [
+    ["machine"],
+    " est peut-être encore en train de travailler sur ce fil. Les modifications effectuées là-bas y resteront."
+  ],
+  "5744ccd2a41c3611": "Impossible de récupérer le fil",
+  "814854e414458a9d": ["Impossible de transférer vers ", ["machine"]],
+  "929b786c77babb55": "Impossible de renvoyer le fil",
   "d0615e8d78797816": ["Impossible de créer le dépôt ", ["label"]],
   "5c159f439485e134": [["error"], " Utilisez Publier le dépôt dans le menu Git pour réessayer."],
   "2b0b172fde910204": ["Publié sur ", ["label"]],
@@ -10676,6 +10712,29 @@
   "3156457de567e2e3": "Vitesse de lecture à voix haute",
   "88e63f144acff25e": "Arrêter la lecture",
   "912fdb97fe4427d7": "Annuler la génération vocale",
+  "c534ff3ca7654ee9": "Ouvrir le fichier",
+  "ae1388a3f79fa0d4": "Copier cette remarque",
+  "a44e89febf8f60d0": "Copier toutes les remarques",
+  "d121344cb744b23e": "Ouvrir dans le diff de la pull request",
+  "ed8ce6ebc73dc12d": "Ouvrir le fichier",
+  "e39a57514be028e9": "Consulter",
+  "8fc058e593b58e6f": {
+    "t": "Plural",
+    "i": 1,
+    "d": {
+      "b": {
+        "one": "1 remarque",
+        "other": [
+          {
+            "i": 2,
+            "v": "v"
+          },
+          " remarques"
+        ]
+      },
+      "t": "p"
+    }
+  },
   "6f0e108a57a89d78": "Pull requests indisponibles",
   "f9ccd86b9d22c98c": "Update this environment's codeslop server to browse pull requests.",
   "9d4dd7d1d3c2c1bf": "Tickets indisponibles",
@@ -11935,6 +11994,10 @@
       }
     ]
   ],
+  "602dd7f32cb72792": "Renvoyer",
+  "edb27978bbcf0233": "Récupérer",
+  "bc3f83b031e1496e": "Échec du transfert",
+  "8e006abedb347597": "Masquer la note de transfert",
   "ef55c7c0c9d77ed5": [
     [
       "count",
@@ -19892,7 +19955,6 @@
   "3c435679d1343fad": "How we handle your data, including the pseudonymous product usage data codeslop collects.",
   "839480a750be0623": ["Comment nous traitons vos données. ", ["telemetryOff"]],
   "1a71ee097f7eca20": "Notices for dependencies, assets, and optional tools used by codeslop.",
-  "e39a57514be028e9": "Consulter",
   "7c0512387c3a42ea": "Stable",
   "3476687eaa175b32": "Nightly",
   "0dde92a0e2d0258a": "Dernière",
@@ -23099,7 +23161,6 @@
     " ",
     "La dernière version valide continue de s’exécuter."
   ],
-  "ed8ce6ebc73dc12d": "Ouvrir le fichier",
   "145e1f7503ba3b2c": [
     "Cet environnement n’a aucune exécution avec ce lien.",
     " ",

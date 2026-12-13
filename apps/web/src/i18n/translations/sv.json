@@ -309,6 +309,31 @@
   "961568ec31c542e9": [["first"], " och ", ["second"]],
   "ece098da718ddc46": [["first"], " och ", ["last"]],
   "4a6cef2560bb9a7d": [["first"], ", ", ["rest"]],
+  "d297acf8261b7389": "en annan dator",
+  "3c8bc52e08e9d7d9": [
+    "Tråden fortsätter på ",
+    ["machine"],
+    ". Ta tillbaka den för att arbeta här."
+  ],
+  "87b4b6871e1da6ba": ["Tråden lämnas över till ", ["machine"], "."],
+  "db330a304b3c7a17": "Inte ansluten",
+  "a0cdd30d214f384b": ["Uppdatera ", ["machine"], " för att lämna över trådar"],
+  "8fcd743d97d395fd": "Projektet saknar en Git-fjärrserver",
+  "6bba2cd90f7c89db": [["repository"], " är inte öppet där"],
+  "610f690897df98c1": "Det här kodförrådet",
+  "26c6c4aa241d5d38": "Tråden håller inte på att lämnas över.",
+  "4eb1d48add7ff346": "Överlämningen är inte klar än.",
+  "3b15335c98ce4d19": "Stoppar agenten här och packar ihop arbetet.",
+  "1c5ed134ef8c75af": ["Kopierar sessionen (", ["percent"], " %)."],
+  "7734099f330c59fe": "Checkar ut arbetet på den andra datorn.",
+  "b68d8af4024e38f1": ["Fortsättning från ", ["machine"]],
+  "fb42c426a7469f93": "Agentens session kunde inte flyttas. Agenten fortsätter utifrån konversationen.",
+  "5d761c2335af6676": ["Lämnar över till ", ["machine"], "…"],
+  "9254c0854f525677": ["Redo att flytta till ", ["machine"]],
+  "70a26386c6bf4715": "Arbetet är packat. Välj Fortsätt för att slutföra flytten från den här enheten.",
+  "bb9976e426dbdc7b": ["Överlämning till ", ["machine"], " misslyckades"],
+  "6183e73a79ca923e": ["Fortsätter på ", ["machine"]],
+  "8481753a2933f00d": "En kopia av tråden finns kvar här. Lämna tillbaka den eller ta tillbaka den för att fortsätta arbeta.",
   "ecc6d3027eee509d": "Normal",
   "4d4fa2e9cff279f9": [["label"], " på"],
   "c3ebf54d06929c29": [["label"], " av"],
@@ -3015,6 +3040,9 @@
   "411d03de29e6b341": "Your DNS or firewall may be blocking Slop Connect. Try another network, such as a different Wi-Fi or mobile data.",
   "6fe2a1d2cdd2b639": "Den kan vara överbelastad, i viloläge eller utanför nätverket.",
   "94bf1f38fc8b649e": [["host"], " bekräftade inte meddelandet inom 60 sekunder."],
+  "b3d98ecf314e3e24": "Det gick inte att nå den andra datorn vid överlämningen.",
+  "bd79950d153b0eef": "Överlämningen avbröts.",
+  "136b27d06879b058": "Den förberedda överlämningen avslutades i förtid. Försök igen.",
   "43f8b64a91308514": "Git-URL",
   "6e7f53f8debf9323": "URL",
   "ea08b989910e23f7": "Ange hela namnet ägare/repo.",
@@ -3442,6 +3470,7 @@
       }
     ]
   ],
+  "63f1ee280ee85423": "Överlämningen misslyckades.",
   "a338ec1b5745c745": [["count"], " s"],
   "416268289fa2ef0f": [["count"], " min"],
   "87bf9917a9349f91": [["hours"], " h ", ["minutes"], " min"],
@@ -3934,7 +3963,6 @@
       }
     ]
   ],
-  "db330a304b3c7a17": "Inte ansluten",
   "5bd53cc3c8ecec50": "Läser in miljöer",
   "06a6837ef2355d03": "Kontrollerar sparade miljöer på den här enheten.",
   "476fd625ccf17b09": "Inga miljöer anslutna",
@@ -8652,11 +8680,11 @@
     " använder din egen inloggning och dess lägre hastighetsgräns."
   ],
   "00170ec99e166656": "Installera",
-  "6f443f3bb9aafcc4": "Cancel handoff",
-  "25a6fd2a4147ec97": ["Hand back from ", ["machine"]],
-  "5d4b98d0587861f6": "Take back here",
+  "6f443f3bb9aafcc4": "Avbryt överlämning",
+  "25a6fd2a4147ec97": ["Lämna tillbaka från ", ["machine"]],
+  "5d4b98d0587861f6": "Ta tillbaka hit",
   "259dc9b2812c5a0f": ["Hand off to ", ["machine"]],
-  "3c3d9416a7de5b75": "Hand off to",
+  "3c3d9416a7de5b75": "Lämna över till",
   "6a8b89b94e69fc3b": "Kopiera",
   "c5fc2d75a8e09dbd": "Sökväg",
   "e33e526a47f7ef55": "Gren",
@@ -8919,6 +8947,14 @@
   "97f8c83ea826b655": "Kunde inte lossa miljön",
   "fd9d8d170c75cbb5": "Det gick inte att fästa miljön.",
   "4836930a469c8a9c": "Det gick inte att lossa miljön.",
+  "7efcfc2561a7650f": ["Ta tillbaka ”", ["title"], "” till den här datorn?"],
+  "d3ae62a28d6e96e6": [
+    ["machine"],
+    " kanske fortfarande arbetar med tråden. Ändringar som gjorts där stannar där."
+  ],
+  "5744ccd2a41c3611": "Det gick inte att ta tillbaka tråden",
+  "814854e414458a9d": ["Det gick inte att lämna över till ", ["machine"]],
+  "929b786c77babb55": "Det gick inte att lämna tillbaka tråden",
   "d0615e8d78797816": ["Kunde inte skapa ", ["label"], "-repot"],
   "5c159f439485e134": [["error"], " Använd Publicera repo i Git-menyn för att försöka igen."],
   "2b0b172fde910204": ["Publicerat till ", ["label"]],
@@ -10564,6 +10600,29 @@
   "3156457de567e2e3": "Uppläsningshastighet",
   "88e63f144acff25e": "Sluta läsa upp",
   "912fdb97fe4427d7": "Avbryt talgenereringen",
+  "c534ff3ca7654ee9": "Öppna filen",
+  "ae1388a3f79fa0d4": "Kopiera den här anmärkningen",
+  "a44e89febf8f60d0": "Kopiera alla anmärkningar",
+  "d121344cb744b23e": "Öppna i ändringarna för denna pull request",
+  "ed8ce6ebc73dc12d": "Öppna filen",
+  "e39a57514be028e9": "Granska",
+  "8fc058e593b58e6f": {
+    "t": "Plural",
+    "i": 1,
+    "d": {
+      "b": {
+        "one": "1 anmärkning",
+        "other": [
+          {
+            "i": 2,
+            "v": "v"
+          },
+          " anmärkningar"
+        ]
+      },
+      "t": "p"
+    }
+  },
   "6f0e108a57a89d78": "Pull requests är inte tillgängliga",
   "f9ccd86b9d22c98c": "Update this environment's codeslop server to browse pull requests.",
   "9d4dd7d1d3c2c1bf": "Ärenden är inte tillgängliga",
@@ -11819,6 +11878,10 @@
       }
     ]
   ],
+  "602dd7f32cb72792": "Lämna tillbaka",
+  "edb27978bbcf0233": "Ta tillbaka",
+  "bc3f83b031e1496e": "Överlämningen misslyckades",
+  "8e006abedb347597": "Stäng meddelandet om överlämning",
   "ef55c7c0c9d77ed5": [
     [
       "count",
@@ -19686,7 +19749,6 @@
   "3c435679d1343fad": "How we handle your data, including the pseudonymous product usage data codeslop collects.",
   "839480a750be0623": ["Hur vi hanterar dina data. ", ["telemetryOff"]],
   "1a71ee097f7eca20": "Notices for dependencies, assets, and optional tools used by codeslop.",
-  "e39a57514be028e9": "Granska",
   "7c0512387c3a42ea": "Stable",
   "3476687eaa175b32": "Nightly",
   "0dde92a0e2d0258a": "Senaste",
@@ -22841,7 +22903,6 @@
     " ",
     "Den senaste versionen som gick att läsa in körs vidare."
   ],
-  "ed8ce6ebc73dc12d": "Öppna filen",
   "145e1f7503ba3b2c": [
     "Den här miljön har ingen körning med den länken.",
     " ",

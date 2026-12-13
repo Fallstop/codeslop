@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - builds real state-home layouts on disk.
+// oxlint-disable effecttsgo/node-builtin-import -- builds real state-home layouts on disk.
 import { assert, describe, it } from "@effect/vitest";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Effect from "effect/Effect";

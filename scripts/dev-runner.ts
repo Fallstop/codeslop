@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-// @effect-diagnostics-next-line nodeBuiltinImport:off
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- the dev runner checks for local tools before starting the runtime.
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 

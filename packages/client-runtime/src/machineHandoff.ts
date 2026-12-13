@@ -1,3 +1,4 @@
+import { mFallback, msg, type M } from "gt-i18n";
 /**
  * What a thread's machine handoff means for the UI, shared by web and mobile.
  */
@@ -33,18 +34,22 @@ export function machineHandoffStatus(thread: HandoffFields): "elsewhere" | "movi
 
 export function machineHandoffLabel(
   endpoint: { readonly environmentLabel?: string | undefined } | null | undefined,
+  resolve: M = mFallback,
 ): string {
-  return endpoint?.environmentLabel ?? "another machine";
+  return endpoint?.environmentLabel ?? resolve(msg("another machine"));
 }
 
 /** Why the composer cannot send here, or null when it can. */
-export function machineHandoffSendBlockReason(thread: HandoffFields): string | null {
+export function machineHandoffSendBlockReason(
+  thread: HandoffFields,
+  resolve: M = mFallback,
+): string | null {
   const handoff = thread.machineHandoff;
   if (handoff == null) return null;
-  const label = machineHandoffLabel(handoff.target);
+  const label = machineHandoffLabel(handoff.target, resolve);
   return handoff.state === "completed"
-    ? `This thread continues on ${label}. Take it back to work on it here.`
-    : `This thread is being handed off to ${label}.`;
+    ? resolve(msg`This thread continues on ${{ machine: label }}. Take it back to work on it here.`)
+    : resolve(msg`This thread is being handed off to ${{ machine: label }}.`);
 }
 
 export interface MachineHandoffEnvironment {
@@ -75,10 +80,12 @@ export type MachineHandoffTarget =
  * live in different directories.
  */
 export function planMachineHandoffTargets(input: {
+  readonly resolve?: M;
   readonly originEnvironmentId: EnvironmentId;
   readonly originProject: EnvironmentProject | null;
   readonly environments: ReadonlyArray<MachineHandoffEnvironment>;
 }): ReadonlyArray<MachineHandoffTarget> {
+  const resolve = input.resolve ?? mFallback;
   const identity = input.originProject?.repositoryIdentity ?? null;
   const repositoryKey =
     input.originProject === null || identity === null
@@ -88,12 +95,15 @@ export function planMachineHandoffTargets(input: {
     .filter((environment) => environment.environmentId !== input.originEnvironmentId)
     .map((environment): MachineHandoffTarget => {
       const base = { environmentId: environment.environmentId, label: environment.label };
-      if (!environment.connected) return { ...base, unavailable: "Not connected" };
+      if (!environment.connected) return { ...base, unavailable: resolve(msg("Not connected")) };
       if (!environment.supportsHandoff) {
-        return { ...base, unavailable: `Update ${environment.label} to hand off threads` };
+        return {
+          ...base,
+          unavailable: resolve(msg`Update ${{ machine: environment.label }} to hand off threads`),
+        };
       }
       if (repositoryKey === null) {
-        return { ...base, unavailable: "This project has no git remote" };
+        return { ...base, unavailable: resolve(msg("This project has no git remote")) };
       }
       const project = environment.projects.find(
         (candidate) =>
@@ -101,7 +111,12 @@ export function planMachineHandoffTargets(input: {
           deriveLogicalProjectKey(candidate, { groupingMode: "repository" }) === repositoryKey,
       );
       return project === undefined
-        ? { ...base, unavailable: `${identity?.displayName ?? "This repository"} isn't open there` }
+        ? {
+            ...base,
+            unavailable: resolve(
+              msg`${{ repository: identity?.displayName ?? resolve(msg("This repository")) }} isn't open there`,
+            ),
+          }
         : { ...base, projectId: project.id };
     });
 }
@@ -124,6 +139,7 @@ export type MachineHandoffAction =
  * handoff.
  */
 export function planMachineHandoffRun(input: {
+  readonly resolve?: M;
   readonly thread: HandoffFields & {
     readonly environmentId: EnvironmentId;
     readonly id: ThreadId;
@@ -133,7 +149,7 @@ export function planMachineHandoffRun(input: {
   readonly environments: ReadonlyArray<MachineHandoffEnvironment>;
   readonly ids: { readonly handoffId: MachineHandoffId; readonly threadId: ThreadId };
 }): { readonly run: RunMachineHandoffInput } | { readonly unavailable: string } {
-  const { thread, action } = input;
+  const { thread, action, resolve = mFallback } = input;
   const here = { environmentId: thread.environmentId, threadId: thread.id };
   if (action.type === "start") {
     return {
@@ -152,17 +168,19 @@ export function planMachineHandoffRun(input: {
     };
   }
   const handoff = thread.machineHandoff;
-  if (handoff == null) return { unavailable: "This thread is not being handed off." };
+  if (handoff == null) return { unavailable: resolve(msg("This thread is not being handed off.")) };
   const environment = (environmentId: EnvironmentId) =>
     input.environments.find((candidate) => candidate.environmentId === environmentId);
 
   if (action.type === "hand-back") {
     const other = environment(handoff.target.environmentId);
     const ownEnvironment = environment(thread.environmentId);
-    if (handoff.state !== "completed") return { unavailable: "The handoff has not landed yet." };
-    if (other === undefined || !other.connected) return { unavailable: "Not connected" };
+    if (handoff.state !== "completed")
+      return { unavailable: resolve(msg("The handoff has not landed yet.")) };
+    if (other === undefined || !other.connected)
+      return { unavailable: resolve(msg("Not connected")) };
     if (!other.supportsHandoff || ownEnvironment?.supportsHandoff !== true) {
-      return { unavailable: `Update ${other.label} to hand off threads` };
+      return { unavailable: resolve(msg`Update ${{ machine: other.label }} to hand off threads`) };
     }
     return {
       run: {
@@ -189,7 +207,7 @@ export function planMachineHandoffRun(input: {
     originProject: project,
     environments: input.environments,
   }).find((candidate) => candidate.environmentId === handoff.target.environmentId);
-  if (target === undefined) return { unavailable: "Not connected" };
+  if (target === undefined) return { unavailable: resolve(msg("Not connected")) };
   if ("unavailable" in target) return { unavailable: target.unavailable };
   return {
     run: {
@@ -216,14 +234,16 @@ export interface MachineHandoffBanner {
   readonly actions: ReadonlyArray<MachineHandoffBannerAction>;
 }
 
-function describeProgress(progress: MachineHandoffProgress): string {
+function describeProgress(progress: MachineHandoffProgress, resolve: M): string {
   switch (progress.stage) {
     case "staging":
-      return "Stopping the agent here and packing up the work.";
+      return resolve(msg("Stopping the agent here and packing up the work."));
     case "transferring":
-      return `Copying the session (${Math.floor((progress.sentBytes / Math.max(1, progress.totalBytes)) * 100)}%).`;
+      return resolve(
+        msg`Copying the session (${{ percent: Math.floor((progress.sentBytes / Math.max(1, progress.totalBytes)) * 100) }}%).`,
+      );
     case "adopting":
-      return "Checking out the work on the other machine.";
+      return resolve(msg("Checking out the work on the other machine."));
   }
 }
 
@@ -234,6 +254,7 @@ function describeProgress(progress: MachineHandoffProgress): string {
 export function machineHandoffBanner(
   thread: HandoffFields,
   progress: MachineHandoffProgress | null,
+  resolve: M = mFallback,
 ): MachineHandoffBanner | null {
   const handoff = thread.machineHandoff;
   if (handoff == null) {
@@ -241,44 +262,50 @@ export function machineHandoffBanner(
     if (origin == null) return null;
     return {
       tone: "info",
-      title: `Continued from ${machineHandoffLabel(origin)}`,
+      title: resolve(msg`Continued from ${{ machine: machineHandoffLabel(origin, resolve) }}`),
       description:
         origin.context === "portable"
-          ? "The agent's own session could not move, so it picks up from the conversation."
+          ? resolve(
+              msg("The agent's own session could not move, so it picks up from the conversation."),
+            )
           : null,
       actions: [],
     };
   }
-  const label = machineHandoffLabel(handoff.target);
+  const label = machineHandoffLabel(handoff.target, resolve);
   switch (handoff.state) {
     case "exporting":
     case "ready":
       if (progress !== null || handoff.state === "exporting") {
         return {
           tone: "info",
-          title: `Handing off to ${label}…`,
-          description: describeProgress(progress ?? { stage: "staging" }),
+          title: resolve(msg`Handing off to ${{ machine: label }}…`),
+          description: describeProgress(progress ?? { stage: "staging" }, resolve),
           actions: ["cancel"],
         };
       }
       return {
         tone: "info",
-        title: `Ready to move to ${label}`,
-        description: "The work is packed up. Continue to finish moving it from this device.",
+        title: resolve(msg`Ready to move to ${{ machine: label }}`),
+        description: resolve(
+          msg("The work is packed up. Continue to finish moving it from this device."),
+        ),
         actions: ["continue", "cancel"],
       };
     case "failed":
       return {
         tone: "warning",
-        title: `Handoff to ${label} failed`,
+        title: resolve(msg`Handoff to ${{ machine: label }} failed`),
         description: handoff.error ?? null,
         actions: ["retry", "cancel"],
       };
     case "completed":
       return {
         tone: "info",
-        title: `Continued on ${label}`,
-        description: "This thread is a record here. Hand it back, or take it back to keep working.",
+        title: resolve(msg`Continued on ${{ machine: label }}`),
+        description: resolve(
+          msg("This thread is a record here. Hand it back, or take it back to keep working."),
+        ),
         actions: ["hand-back", "take-back"],
       };
   }

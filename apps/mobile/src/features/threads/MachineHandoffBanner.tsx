@@ -1,3 +1,4 @@
+import { msg, useMessages } from "gt-react-native";
 import {
   machineHandoffBanner,
   type MachineHandoffBannerAction,
@@ -11,18 +12,19 @@ import { useMachineHandoffProgress } from "../../state/machine-handoff";
 import { useMachineHandoffActions } from "./useMachineHandoffActions";
 
 const ACTION_LABELS: Record<MachineHandoffBannerAction, string> = {
-  cancel: "Cancel",
-  continue: "Continue",
-  retry: "Retry",
-  "hand-back": "Hand back",
-  "take-back": "Take back",
+  cancel: msg("Cancel"),
+  continue: msg("Continue"),
+  retry: msg("Retry"),
+  "hand-back": msg("Hand back"),
+  "take-back": msg("Take back"),
 };
 
 /** Above the composer for a thread that is moving, moved, or arrived from another machine. */
 export function MachineHandoffBanner(props: { readonly thread: EnvironmentThreadShell }) {
+  const resolve = useMessages();
   const progress = useMachineHandoffProgress(props.thread.machineHandoff?.id ?? null);
   const actions = useMachineHandoffActions(props.thread);
-  const banner = machineHandoffBanner(props.thread, progress);
+  const banner = machineHandoffBanner(props.thread, progress, resolve);
   if (banner === null) return null;
 
   const onPress = (action: MachineHandoffBannerAction) => {
@@ -34,11 +36,11 @@ export function MachineHandoffBanner(props: { readonly thread: EnvironmentThread
         actions.takeBack();
         return;
       case "hand-back":
-        void actions.run({ type: "hand-back" }, "Could not hand the thread back");
+        void actions.run({ type: "hand-back" }, resolve(msg("Could not hand the thread back")));
         return;
       case "continue":
       case "retry":
-        void actions.run({ type: action }, "Handoff failed");
+        void actions.run({ type: action }, resolve(msg("Handoff failed")));
         return;
     }
   };
@@ -70,7 +72,9 @@ export function MachineHandoffBanner(props: { readonly thread: EnvironmentThread
           hitSlop={8}
           className="min-h-8 justify-center px-1 active:opacity-70"
         >
-          <Text className="font-t3-medium text-xs text-primary">{ACTION_LABELS[action]}</Text>
+          <Text className="font-t3-medium text-xs text-primary">
+            {resolve(ACTION_LABELS[action])}
+          </Text>
         </Pressable>
       ))}
     </View>

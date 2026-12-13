@@ -145,37 +145,38 @@ const make = Effect.gen(function* () {
     // A retry after a later step failed reuses the worktree it already made,
     // even if the origin has since cleaned up the published ref.
     const recorded = yield* bundles.adoptedWorkspace(manifest.handoffId);
-    const { worktreePath, branch } = Option.isSome(recorded)
-      ? recorded.value
-      : yield* Effect.gen(function* () {
-          const remote = yield* findRemoteByUrl(git, repositoryRoot, manifest.git.remoteUrl);
-          if (remote === null) {
-            return yield* new MachineHandoffError({
-              message: `This machine's checkout has no remote for ${manifest.git.remoteUrl}.`,
-            });
-          }
-          yield* fetchRef(git, {
-            cwd: repositoryRoot,
-            remote,
-            ref: manifest.git.ref,
-            into: adopted,
-          });
-          const origin = manifest.thread.originBranch;
-          const taken = new Set(yield* gitWorkflow.listLocalBranchNames(repositoryRoot));
-          const branch =
-            origin !== null && !taken.has(origin)
-              ? origin
-              : `${origin ?? "handoff"}-${manifest.handoffId.slice(0, 8)}`;
-          const created = yield* gitWorkflow.createWorktree({
-            cwd: repositoryRoot,
-            refName: adopted,
-            newRefName: branch,
-            path: null,
-          });
-          const workspace = { worktreePath: created.worktree.path, branch };
-          yield* bundles.rememberAdoptedWorkspace(manifest.handoffId, workspace);
-          return workspace;
+    let workspace;
+    if (Option.isSome(recorded)) {
+      workspace = recorded.value;
+    } else {
+      const remote = yield* findRemoteByUrl(git, repositoryRoot, manifest.git.remoteUrl);
+      if (remote === null) {
+        return yield* new MachineHandoffError({
+          message: `This machine's checkout has no remote for ${manifest.git.remoteUrl}.`,
         });
+      }
+      yield* fetchRef(git, {
+        cwd: repositoryRoot,
+        remote,
+        ref: manifest.git.ref,
+        into: adopted,
+      });
+      const origin = manifest.thread.originBranch;
+      const taken = new Set(yield* gitWorkflow.listLocalBranchNames(repositoryRoot));
+      const branch =
+        origin !== null && !taken.has(origin)
+          ? origin
+          : `${origin ?? "handoff"}-${manifest.handoffId.slice(0, 8)}`;
+      const created = yield* gitWorkflow.createWorktree({
+        cwd: repositoryRoot,
+        refName: adopted,
+        newRefName: branch,
+        path: null,
+      });
+      workspace = { worktreePath: created.worktree.path, branch };
+      yield* bundles.rememberAdoptedWorkspace(manifest.handoffId, workspace);
+    }
+    const { worktreePath, branch } = workspace;
     yield* git.execute({
       operation: "MachineHandoff.restoreUncommitted",
       cwd: worktreePath,

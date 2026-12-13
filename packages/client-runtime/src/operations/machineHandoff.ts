@@ -1,3 +1,4 @@
+import { mFallback, msg, type M } from "gt-i18n";
 /**
  * Carries a thread between machines. Servers never talk to each other, so the
  * client that reaches both stages on the origin, copies the bundle across,
@@ -48,12 +49,12 @@ export interface MachineHandoffPorts<E> {
   readonly progress: (progress: MachineHandoffProgress) => Effect.Effect<void>;
 }
 
-export function describeMachineHandoffFailure(cause: unknown): string {
+export function describeMachineHandoffFailure(cause: unknown, resolve: M = mFallback): string {
   if (typeof cause === "object" && cause !== null && "message" in cause) {
     const message = cause.message;
     if (typeof message === "string" && message.trim().length > 0) return message.trim();
   }
-  return "The handoff could not reach the other machine.";
+  return resolve(msg("The handoff could not reach the other machine."));
 }
 
 /**
@@ -62,18 +63,19 @@ export function describeMachineHandoffFailure(cause: unknown): string {
  * resumable "ready" origin rather than a thread marked moved but never received.
  */
 export const runMachineHandoff = Effect.fn("MachineHandoff.run")(function* <E>(input: {
+  readonly resolve?: M;
   readonly resume: boolean;
   readonly ports: MachineHandoffPorts<E>;
   readonly chunkBytes?: number;
 }) {
-  const { ports } = input;
+  const { ports, resolve = mFallback } = input;
   const chunkBytes = input.chunkBytes ?? MACHINE_HANDOFF_CHUNK_BYTES;
   yield* ports.progress({ stage: "staging" });
   if (!input.resume) yield* ports.start;
   const staged = yield* ports.awaitStaged;
   if (staged?.state !== "ready") {
     return yield* new MachineHandoffNotStagedError({
-      message: staged?.error ?? "The handoff was cancelled.",
+      message: staged?.error ?? resolve(msg("The handoff was cancelled.")),
     });
   }
 
@@ -92,7 +94,7 @@ export const runMachineHandoff = Effect.fn("MachineHandoff.run")(function* <E>(i
       // A short read before the end would otherwise spin forever.
       if (written.receivedBytes <= offset && offset < totalBytes) {
         return yield* new MachineHandoffNotStagedError({
-          message: "The staged handoff ended early. Retry the handoff.",
+          message: resolve(msg("The staged handoff ended early. Retry the handoff.")),
         });
       }
       offset = written.receivedBytes;
@@ -103,6 +105,8 @@ export const runMachineHandoff = Effect.fn("MachineHandoff.run")(function* <E>(i
     yield* ports.complete(adopted);
     return adopted;
   }).pipe(
-    Effect.tapError((cause) => Effect.ignore(ports.fail(describeMachineHandoffFailure(cause)))),
+    Effect.tapError((cause) =>
+      Effect.ignore(ports.fail(describeMachineHandoffFailure(cause, resolve))),
+    ),
   );
 });
