@@ -368,6 +368,9 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
           _tag: "ServerAuthInvalidCredentialError",
           credentialFailureReason: "session_expired",
         });
+        // A fixed bearer session lasts 90 days, independently of the DPoP renewal window.
+        yield* serverAuth.authenticateHttpRequest(makeBearerRequest(bearer.access_token));
+        yield* TestClock.adjust("60 days");
         expect(
           yield* serverAuth
             .authenticateHttpRequest(makeBearerRequest(bearer.access_token))

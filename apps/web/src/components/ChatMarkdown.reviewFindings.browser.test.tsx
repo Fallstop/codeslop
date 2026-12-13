@@ -1,4 +1,4 @@
-import { renderToStaticMarkup } from "react-dom/server";
+import { render } from "../../test/render";
 import { describe, expect, it } from "vite-plus/test";
 
 import ChatMarkdown from "./ChatMarkdown";
@@ -12,10 +12,11 @@ const REPORT = [
   },
 ];
 
-function render(text: string, isStreaming = false): string {
-  return renderToStaticMarkup(
+async function renderedHtml(text: string, isStreaming = false) {
+  await using screen = await render(
     <ChatMarkdown text={text} cwd={undefined} isStreaming={isStreaming} />,
   );
+  return screen.container.innerHTML;
 }
 
 function fence(value: unknown): string {
@@ -23,8 +24,8 @@ function fence(value: unknown): string {
 }
 
 describe("ChatMarkdown review findings", () => {
-  it("renders a review report as findings, not as quoted JSON", () => {
-    const html = render(
+  it("renders a review report as findings, not as quoted JSON", async () => {
+    const html = await renderedHtml(
       `Reviewed https://github.com/pingdotgg/t3code/pull/2292.\n\n${fence(REPORT)}`,
     );
 
@@ -36,15 +37,15 @@ describe("ChatMarkdown review findings", () => {
     expect(html).not.toContain("failure_scenario");
   });
 
-  it("leaves an ordinary JSON block a code block", () => {
-    const html = render(fence({ name: "t3code", version: "0.0.33" }));
+  it("leaves an ordinary JSON block a code block", async () => {
+    const html = await renderedHtml(fence({ name: "t3code", version: "0.0.33" }));
 
     expect(html).toContain("t3code");
     expect(html).not.toContain("Review");
   });
 
-  it("waits for the report to finish streaming", () => {
-    const html = render(`Reviewed PR #2292.\n\n${fence(REPORT)}`, true);
+  it("waits for the report to finish streaming", async () => {
+    const html = await renderedHtml(`Reviewed PR #2292.\n\n${fence(REPORT)}`, true);
 
     expect(html).toContain("failure_scenario");
   });

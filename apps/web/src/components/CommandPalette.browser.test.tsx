@@ -37,7 +37,7 @@ vi.mock("../hooks/useHandleNewThread", async (original) => {
     ...actual,
     useHandleNewThread: () => ({
       ...actual.useHandleNewThread(),
-      activeThread: entities.activeThread,
+      activeThread: entities.activeThread ?? null,
       handleNewThread: entities.handleNewThread,
     }),
   };
