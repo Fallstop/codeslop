@@ -84,6 +84,7 @@ import {
 import { useUsageLimitsPanel } from "./chat/useUsageLimitsPanel";
 import { useWorktreeSetup } from "./chat/useWorktreeSetup";
 import { useChatShortcuts } from "./chat/useChatShortcuts";
+import { canExportChat, openChatExportDialog } from "./chat/chatExportDialogState";
 import { threadCanStartHandoff } from "@t3tools/client-runtime/state/peerLinks";
 import { canMoveThreadWorkspaceAtom } from "../state/threadWorkspace";
 import { MissingWorkspaceWarning } from "./chat/ThreadWorkspaceDialog";
@@ -3279,6 +3280,12 @@ export default function ChatView(props: ChatViewProps) {
       },
       "thread.copyReference": ({ event }) => {
         if (!event.repeat) copyActiveThreadReference();
+      },
+      "thread.share": ({ event }) => {
+        if (!isServerThread || !activeThreadRef || !canExportChat(activeThreadRef.environmentId)) {
+          return false;
+        }
+        if (!event.repeat) openChatExportDialog(activeThreadRef);
       },
       "chat.find": () => {
         if (!isServerThread || serverConfig?.threadFind !== true || activeThreadKey === null)

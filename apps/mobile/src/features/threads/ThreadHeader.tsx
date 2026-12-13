@@ -1,6 +1,13 @@
+import { canExportChat } from "@t3tools/client-runtime/state/chat-export";
+import { useNavigation } from "@react-navigation/native";
 import { useGT, useMessages } from "gt-react-native";
 import { useAtomValue } from "@effect/atom-react";
-import { AuthOrchestrationOperateScope, EnvironmentId } from "@t3tools/contracts";
+import {
+  AuthOrchestrationOperateScope,
+  AuthOrchestrationReadScope,
+  EnvironmentId,
+  ThreadId,
+} from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
 import { AsyncResult } from "effect/reactivity";
 
@@ -49,6 +56,8 @@ export function ThreadHeader(props: {
   const canOperate = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
   const openInEditor = useAtomCommand(shellEnvironment.openInEditor, { reportFailure: false });
   const filesVisible = props.inspectorMode === "files" && panes.auxiliaryPaneVisible;
+  const navigation = useNavigation();
+  const canRead = useEnvironmentScope(environmentId, AuthOrchestrationReadScope);
   const actions: AppBarAction[] = [];
   if (props.hasThreadCwd) {
     actions.push({
@@ -78,6 +87,23 @@ export function ThreadHeader(props: {
           Dialog.alert(gt`Open in ${{ editor: "Devin" }}`, String(Cause.squash(result.cause)));
         }
       },
+    });
+  }
+  if (
+    !props.draft &&
+    props.gitControls.hasThread !== false &&
+    props.gitControls.threadId &&
+    canExportChat(canRead, serverConfig ?? undefined)
+  ) {
+    actions.push({
+      accessibilityLabel: gt`Share chat`,
+      icon: "square.and.arrow.up",
+      overflowOnly: true,
+      onPress: () =>
+        navigation.navigate("ChatExport", {
+          environmentId,
+          threadId: ThreadId.make(String(props.gitControls.threadId)),
+        }),
     });
   }
   const threadMenu =

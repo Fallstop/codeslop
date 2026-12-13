@@ -1,3 +1,6 @@
+import { canExportChat } from "@t3tools/client-runtime/state/chat-export";
+import { AuthOrchestrationReadScope } from "@t3tools/contracts";
+import { useEnvironmentScope } from "../../state/session";
 import { LegendList, type LegendListRef } from "@legendapp/list/react-native";
 import { useAtomValue } from "@effect/atom-react";
 import { uuidv4 } from "../../lib/uuid";
@@ -309,6 +312,13 @@ export function CommandPalette(props: {
     useAtomValue(serverEnvironment.prepareTriage.permissionAtom(triageEnvironmentId)) &&
     triageEnvironmentId !== null &&
     serverConfigs.get(triageEnvironmentId)?.environment.capabilities.triage === true;
+  const canRead = useEnvironmentScope(
+    activeThreadRef?.environmentId ?? null,
+    AuthOrchestrationReadScope,
+  );
+  const canExport =
+    activeThreadRef !== null &&
+    canExportChat(canRead, serverConfigs.get(activeThreadRef.environmentId));
   const canShareWithGuest = useCanShareWithGuest(activeThreadRef?.environmentId ?? null);
   const canMoveThreads = useCanMoveThreads(activeThreadRef?.environmentId ?? null);
   const canMoveWorkspace = useCanMoveThreadWorkspace(activeThreadRef?.environmentId ?? null);
@@ -455,6 +465,15 @@ export function CommandPalette(props: {
           run: () => runCommand(command),
         })),
       );
+      if (canExport) {
+        actions.push({
+          key: "chatExport",
+          kind: "action",
+          title: gt`Share chat`,
+          searchTerms: ["share", "export", "chat", "prompts", "markdown", "html"],
+          run: () => navigation.navigate("ChatExport", activeThreadRef),
+        });
+      }
       if (canShareWithGuest) {
         actions.push({
           key: "shareWithGuest",
@@ -563,6 +582,7 @@ export function CommandPalette(props: {
     activeThreadRef,
     environments.length,
     canTriage,
+    canExport,
     canShareWithGuest,
     canMoveThreads,
     canMoveWorkspace,

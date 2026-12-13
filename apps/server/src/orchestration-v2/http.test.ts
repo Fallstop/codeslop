@@ -1,5 +1,8 @@
+import * as ServerConfig from "../config.ts";
+import * as ChatExportService from "../guest/ChatExportService.ts";
 import {
   AuthSessionId,
+  ChatExportPreview,
   type AuthEnvironmentScope,
   CheckpointId,
   CheckpointRef,
@@ -72,6 +75,8 @@ import * as ProviderReplayHarness from "./testkit/ProviderReplayHarness.ts";
 class TranscriptTestApi extends HttpApi.make("environment").add(
   EnvironmentHttpApi.groups.orchestration,
 ) {}
+const decodeExport = Schema.decodeUnknownEffect(ChatExportPreview);
+const decodeExportItem = Schema.decodeUnknownSync(OrchestrationV2TurnItem);
 const decodeTranscript = Schema.decodeUnknownEffect(
   Schema.toCodecJson(OrchestrationV2ThreadTranscript),
 );
@@ -182,6 +187,8 @@ const serveOrchestrationHttp = (
     });
     const routes = HttpApiBuilder.layer(TranscriptTestApi).pipe(
       Layer.provide(OrchestrationHttp.layer),
+      Layer.provide(ChatExportService.layer),
+      Layer.provide(ServerConfig.layerTest(".", { prefix: "t3-test-export-" })),
       Layer.provide(
         Layer.succeed(ServerEnvironment.ServerEnvironmentIdentity, {
           getEnvironmentId: Effect.succeed(environmentId),
@@ -220,6 +227,57 @@ const serveOrchestrationHttp = (
     yield* Effect.addFinalizer(() => Effect.promise(dispose));
     return { services, eventSink, handler };
   });
+
+it.effect("exports prompts across pages without granting media or link access", () =>
+  Effect.gen(function* () {
+    let allowed = true;
+    const { eventSink, handler } = yield* serveOrchestrationHttp(() => allowed);
+    const read = (format: "prompts" | "html", includeMedia: boolean) =>
+      Effect.promise(() =>
+        handler(
+          new Request(`http://localhost/api/orchestration/threads/${thread.id}/export`, {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              [ORCHESTRATION_PROTOCOL_HEADER]: ORCHESTRATION_PROTOCOL_VERSION_TEXT,
+            },
+            body: JSON.stringify({ format, includeMedia, includeSubagents: false }),
+          }),
+        ),
+      );
+    yield* eventSink.write({
+      events: items.map((item, position) => ({
+        id: EventId.make(`create-${item.id}`),
+        type: "turn-item.updated" as const,
+        threadId: thread.id,
+        occurredAt: now,
+        payload: decodeExportItem({
+          ...item,
+          type: "user_message",
+          messageId: `message:${position}`,
+          text: `Prompt ${position}`,
+          createdBy: position === 17 ? "agent" : "user",
+          creationSource: position === 17 ? "mcp" : "mobile",
+          inputIntent: "turn_start",
+          attachments: [],
+        }),
+      })),
+    });
+    const response = yield* read("prompts", false);
+    expect(response.status).toBe(200);
+    const { body } = yield* decodeExport(yield* Effect.promise(() => response.json()));
+    if (body._tag !== "prompts") return expect.unreachable();
+    expect(body.prompts).toEqual(
+      items.flatMap((_, position) =>
+        position === 17 ? [] : [{ position, text: `Prompt ${position}` }],
+      ),
+    );
+    expect((yield* read("html", false)).status).toBe(200);
+    expect((yield* read("html", true)).status).toBe(403);
+    allowed = false;
+    expect((yield* read("prompts", false)).status).toBe(403);
+  }),
+);
 
 it.effect("exports full history with size, scope, and missing-thread checks", () =>
   Effect.gen(function* () {

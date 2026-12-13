@@ -1,3 +1,4 @@
+import type { Root as HastRoot } from "hast";
 import type { Paragraph, PhrasingContent, Root, RootContent } from "mdast";
 import { remarkKeepWindowsPaths } from "./markdownWindowsPaths.ts";
 import { type PluggableList, type Processor, type Transformer, unified } from "unified";
@@ -534,17 +535,14 @@ export function remarkAssistantInsights(this: Processor) {
   };
 }
 
-const imageSourceProcessor = unified()
+const chatMarkdownProcessor = unified()
   .use(remarkParse)
   .use(CHAT_MARKDOWN_REMARK_PLUGINS)
   .use(remarkRehype, { allowDangerousHtml: true })
   .use(CHAT_MARKDOWN_REHYPE_PLUGINS);
 
-interface ImageSourceNode {
-  readonly type: string;
-  readonly tagName?: string;
-  readonly properties?: ChatMarkdownImageProperties;
-  readonly children?: ReadonlyArray<ImageSourceNode>;
+export function parseChatMarkdown(markdown: string): HastRoot {
+  return chatMarkdownProcessor.runSync(chatMarkdownProcessor.parse(markdown)) as HastRoot;
 }
 
 /**
@@ -554,7 +552,7 @@ export function chatMarkdownImageSources(markdown: string): Array<string> {
   // Every image starts as `![` or raw HTML; no plugin in this pipeline synthesizes one.
   if (!markdown.includes("!") && !markdown.includes("<")) return [];
   const sources: Array<string> = [];
-  const visit = (node: ImageSourceNode) => {
+  const visit = (node: HastRoot | HastRoot["children"][number]) => {
     if (node.type === "element" && node.tagName === "img") {
       const properties = node.properties;
       const fallback = chatMarkdownImageSource(properties);
@@ -568,10 +566,50 @@ export function chatMarkdownImageSources(markdown: string): Array<string> {
         if (source) sources.push(source.classifiedSrc);
       }
     }
-    node.children?.forEach(visit);
+    if ("children" in node) node.children.forEach(visit);
   };
-  visit(imageSourceProcessor.runSync(imageSourceProcessor.parse(markdown)) as ImageSourceNode);
+  visit(parseChatMarkdown(markdown));
   return sources;
+}
+
+/** Keep the original Markdown (especially code) but leave out active embeds and local destinations. */
+export function markdownForDocument(source: string) {
+  if (!source.includes("<") && !source.includes("[")) return source;
+  const tree = chatMarkdownProcessor.parse(source);
+  const output: string[] = [];
+  let offset = 0;
+  const replace = (node: RootContent, text: string) => {
+    const start = node.position?.start.offset;
+    const end = node.position?.end.offset;
+    if (start === undefined || end === undefined) return;
+    output.push(source.slice(offset, start), text);
+    offset = end;
+  };
+  const literal = (text: string) => text.replace(/([\\`*_[\]{}<>#+!|~])/g, "\\$1");
+  const visit = (node: RootContent) => {
+    if (node.type === "html") {
+      replace(
+        node,
+        /<(?:img|audio|video|source|picture|iframe)\b/i.test(node.value)
+          ? "*Media · not embedded*"
+          : literal(node.value).replaceAll("\\<", "&lt;").replaceAll("\\>", "&gt;"),
+      );
+    } else if (node.type === "image" || node.type === "imageReference") {
+      replace(node, `*Media · ${literal(node.alt?.trim() || "not embedded")}*`);
+    } else if (
+      (node.type === "link" || node.type === "definition") &&
+      !/^https?:\/\//i.test(node.url)
+    ) {
+      replace(
+        node,
+        node.type === "link"
+          ? node.children.map((child) => ("value" in child ? literal(child.value) : "")).join("")
+          : "",
+      );
+    } else if ("children" in node) node.children.forEach(visit);
+  };
+  tree.children.forEach(visit);
+  return output.length === 0 ? source : output.join("") + source.slice(offset);
 }
 
 const linkDestinationProcessor = unified().use(remarkParse).use(remarkKeepWindowsPaths);

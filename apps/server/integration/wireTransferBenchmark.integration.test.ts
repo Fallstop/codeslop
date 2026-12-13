@@ -1,3 +1,5 @@
+import * as ChatShareService from "../src/guest/ChatShareService.ts";
+import * as ChatExportService from "../src/guest/ChatExportService.ts";
 // oxlint-disable effecttsgo/node-builtin-import -- Measures real local HTTP, SSE, and WebSocket sockets.
 import * as NodeHttp from "node:http";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
@@ -1390,6 +1392,7 @@ const runModeBenchmark = Effect.fn("wireBench.runModeBenchmark")(function* (
         Layer.mock(SecretRequests.SecretRequests)({}),
         Layer.mock(FeedbackStore.FeedbackStore)({}),
         Layer.mock(SecretResolver.SecretResolver)({}),
+        ChatShareService.layerDisabled,
         Layer.mock(GuestShareService.GuestShareService)({}),
         Layer.mock(ServerRuntimeStartup.ServerRuntimeStartup)({
           enqueueCommand: (effect) => effect,
@@ -1569,6 +1572,7 @@ const runModeBenchmark = Effect.fn("wireBench.runModeBenchmark")(function* (
       const layerRoutes = Layer.mergeAll(
         HttpApiBuilder.layer(BenchmarkHttpApi).pipe(
           Layer.provide(OrchestrationHttp.layer),
+          Layer.provide(ChatExportService.layer),
           Layer.provide(PullRequestHttp.layer),
           Layer.provide(layerHttpAuth),
         ),

@@ -247,6 +247,7 @@ import {
   IssueUpdateInput,
   ThreadIssueKey,
 } from "./issue.ts";
+import { ChatShareInput, ChatShareState, ChatShareError } from "./chatExport.ts";
 import {
   GuestShareCreateError,
   GuestShareCreateInput,
@@ -709,6 +710,7 @@ export const WS_METHODS = {
   scheduledTasksRotateWebhookToken: "scheduledTasks.rotateWebhookToken",
   secretsAnswerRequest: "secrets.answerRequest",
   agentFeedbackAnswerRequest: "agentFeedback.answerRequest",
+  chatShare: "chatShare.manage",
   guestShareCreate: "guestShare.create",
   scheduledTasksListWebhookDeliveries: "scheduledTasks.listWebhookDeliveries",
   scheduledTasksGetWebhookDelivery: "scheduledTasks.getWebhookDelivery",
@@ -2691,6 +2693,12 @@ const WsScheduledTasksRotateWebhookTokenRpc = Rpc.make(
   },
 );
 
+const WsChatShareRpc = Rpc.make(WS_METHODS.chatShare, {
+  payload: ChatShareInput,
+  success: ChatShareState,
+  error: Schema.Union([ChatShareError, EnvironmentAuthorizationError]),
+});
+
 const WsGuestShareCreateRpc = Rpc.make(WS_METHODS.guestShareCreate, {
   payload: GuestShareCreateInput,
   success: GuestShareCreateResult,
@@ -2760,6 +2768,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsIssueTrackersListRpc,
   WsIssueTrackersConnectRpc,
   WsIssueTrackersBindProjectRpc,
+  WsChatShareRpc,
   WsGuestShareCreateRpc,
   WsServerProbeRpc,
   WsServerGetConfigRpc,

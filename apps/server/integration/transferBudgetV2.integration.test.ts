@@ -1,3 +1,5 @@
+import * as ServerConfig from "../src/config.ts";
+import * as ChatExportService from "../src/guest/ChatExportService.ts";
 // oxlint-disable effecttsgo/node-builtin-import -- Measures real local HTTP/WebSocket sockets.
 import * as NodeHttp from "node:http";
 import * as NodeUtil from "node:util";
@@ -265,6 +267,8 @@ const layerHandlers = group.toLayer({
 const layerRoutes = Layer.mergeAll(
   HttpApiBuilder.layer(TransferApi).pipe(
     Layer.provide(OrchestrationHttp.layer),
+    Layer.provide(ChatExportService.layer),
+    Layer.provide(ServerConfig.layerTest(".", { prefix: "t3-test-export-" })),
     Layer.provide(layerAuth),
   ),
   RpcServer.layerHttp({ group, path: "/ws", protocol: "websocket" }).pipe(

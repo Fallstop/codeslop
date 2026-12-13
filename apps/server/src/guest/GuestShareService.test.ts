@@ -8,6 +8,7 @@ import {
   GUEST_SHARE_TTL_MS,
   type GuestStreamEvent,
   MessageId,
+  NodeId,
   type OrchestrationV2ThreadHistoryPage,
   type OrchestrationV2TurnItem,
   ProjectId,
@@ -18,6 +19,7 @@ import {
   TurnItemId,
 } from "@t3tools/contracts";
 import * as Context from "effect/Context";
+import * as Clock from "effect/Clock";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
@@ -55,6 +57,12 @@ import * as DocumentText from "../provider/DocumentText.ts";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as AnalyticsService from "../telemetry/AnalyticsService.ts";
+import * as CommandReceiptStore from "../orchestration-v2/CommandReceiptStore.ts";
+import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
+import * as ChatExportService from "./ChatExportService.ts";
+import * as ChatShareService from "./ChatShareService.ts";
+import * as SharedChatHttp from "./sharedChatHttp.ts";
+import * as HttpRouter from "effect/http/HttpRouter";
 import * as GuestShareService from "./GuestShareService.ts";
 
 const instanceId = ProviderInstanceId.make("codex");
@@ -140,7 +148,12 @@ const layerAnalytics = Layer.effectContext(
     );
   }),
 );
-const layerTest = GuestShareService.layer.pipe(
+const layerSnapshots = ChatShareService.layer.pipe(
+  Layer.provideMerge(ChatExportService.layer),
+  Layer.provide(ThreadManagementService.layer),
+  Layer.provide(CommandReceiptStore.layer),
+);
+const layerTest = Layer.merge(GuestShareService.layer, layerSnapshots).pipe(
   Layer.provideMerge(
     CommandOutputHub.layer.pipe(
       Layer.provideMerge(layerOrchestration.pipe(Layer.provide(layerCleanup))),
@@ -1374,4 +1387,280 @@ it.effect(
         "unavailable",
       );
     }).pipe(Effect.scoped, Effect.provide(layerTest)),
+);
+it.effect("a read-only copy freezes the reviewed bytes and never grants guest access", () =>
+  Effect.gen(function* () {
+    const { guestShares, credential } = yield* shareThread;
+    const snapshots = yield* ChatShareService.ChatShareService;
+    const exporter = yield* ChatExportService.ChatExportService;
+    yield* writeItem("sensitive", {
+      type: "command_execution",
+      status: "completed",
+      input: "print-env",
+      output: "secret-output",
+    });
+    const options = { format: "html", includeMedia: true, includeSubagents: true } as const;
+    const preview = yield* exporter.preview(threadId, options);
+    if (preview?.body._tag !== "html") return assert.fail("Expected a page");
+    const { html, digest } = preview.body;
+    assert.include(html, "Build it");
+    assert.notInclude(html, "secret-output");
+    const action = { _tag: "publish", ...options, digest, replaces: null } as const;
+    const link = (yield* snapshots.manage({ threadId, action })).current!;
+    const token = new URL(link.url!).hash.slice(1);
+    const { handler, dispose } = HttpRouter.toWebHandler(
+      Layer.mergeAll(
+        SharedChatHttp.layer,
+        Layer.succeed(Clock.Clock, yield* Clock.Clock),
+        Layer.succeed(ChatShareService.ChatShareService, snapshots),
+        NodeCrypto.layerDigest,
+      ),
+      { disableLogger: true },
+    );
+    yield* Effect.addFinalizer(() => Effect.promise(dispose));
+    const url = link.url!.split("#")[0]!;
+    const fetchPage = (access?: string) =>
+      Effect.promise(() =>
+        handler(
+          new Request(url, {
+            method: "POST",
+            headers: access ? { authorization: `Bearer ${access}` } : {},
+          }),
+        ),
+      );
+    const viewer = yield* Effect.promise(() => handler(new Request(url)));
+    assert.equal(viewer.status, 200);
+    assert.include(viewer.headers.get("content-security-policy")!, "script-src 'sha256-");
+    assert.notInclude(yield* Effect.promise(() => viewer.text()), "Build it");
+    assert.equal((yield* fetchPage()).status, 404);
+    assert.equal((yield* fetchPage(credential)).status, 404);
+    const snapshot = yield* fetchPage(token);
+    assert.equal(snapshot.status, 200);
+    assert.equal(snapshot.headers.get("cache-control"), "no-store");
+    assert.equal(yield* Effect.promise(() => snapshot.text()), html);
+    assert.isTrue(
+      Exit.isFailure(yield* Effect.exit(guestShares.redeem({ credential: token, name: "Eve" }))),
+    );
+    assert.isTrue(Exit.isFailure(yield* Effect.exit(snapshots.read(credential))));
+    assert.isTrue(Exit.isFailure(yield* Effect.exit(snapshots.read(token.slice(1)))));
+    const current = (yield* snapshots.manage({ threadId, action: { _tag: "status" } })).current;
+    assert.deepEqual(current, link);
+    yield* Ref.set(hostname, "replacement.t3.test");
+    assert.isTrue(Exit.isFailure(yield* Effect.exit(snapshots.read(token))));
+    yield* Ref.set(hostname, "env.t3.test");
+    const next = (yield* snapshots.manage({ threadId, action: { ...action, replaces: link.id } }))
+      .current!;
+    assert.isTrue(Exit.isFailure(yield* Effect.exit(snapshots.read(token))));
+    const nextToken = new URL(next.url!).hash.slice(1);
+    yield* snapshots.manage({ threadId, action: { _tag: "revoke", id: next.id } });
+    assert.equal((yield* fetchPage(nextToken)).status, 404);
+    const final = (yield* snapshots.manage({ threadId, action })).current!;
+    const finalToken = new URL(final.url!).hash.slice(1);
+    const orchestrator = yield* Orchestrator.OrchestratorV2;
+    yield* orchestrator.dispatch({
+      type: "thread.metadata.update",
+      commandId: CommandId.make("changed-title"),
+      threadId,
+      title: "A later edit",
+    });
+    assert.equal(new TextDecoder().decode(yield* snapshots.read(finalToken)), html);
+    assert.equal(
+      (yield* Effect.flip(
+        snapshots.manage({ threadId, action: { ...action, replaces: final.id } }),
+      )).reason,
+      "changed",
+    );
+    const settings = yield* ServerSettings.ServerSettingsService;
+    yield* settings.updateSettings({ guestSharingEnabled: false });
+    assert.isTrue(Exit.isFailure(yield* Effect.exit(snapshots.read(finalToken))));
+    yield* settings.updateSettings({ guestSharingEnabled: true });
+    yield* TestClock.adjust(GUEST_SHARE_TTL_MS);
+    assert.isTrue(Exit.isFailure(yield* Effect.exit(snapshots.read(finalToken))));
+  }).pipe(Effect.provide(layerTest)),
+);
+
+it.effect(
+  "exports only human prompts, nests tasks, and embeds verified media without active HTML",
+  () =>
+    Effect.gen(function* () {
+      yield* shareThread;
+      const exporter = yield* ChatExportService.ChatExportService;
+      const runId = yield* ownerRun;
+      const { attachmentsDir } = yield* ServerConfig.ServerConfig;
+      const fs = yield* FileSystem.FileSystem;
+      const file = {
+        type: "image" as const,
+        id: ChatAttachmentId.make(createAttachmentId(threadId)!),
+        name: "icon.png",
+        mimeType: "image/png",
+        sizeBytes: PNG.length,
+      };
+      const iconPath = resolveAttachmentPath({ attachmentsDir, attachment: file })!;
+      yield* fs.writeFile(iconPath, PNG);
+      const audio = {
+        type: "file" as const,
+        id: ChatAttachmentId.make(createAttachmentId(threadId)!),
+        name: "recording.wav",
+        mimeType: "audio/wav",
+        sizeBytes: 12,
+      };
+      const spoof = { ...audio, id: ChatAttachmentId.make(createAttachmentId(threadId)!) };
+      yield* fs.writeFileString(
+        resolveAttachmentPath({ attachmentsDir, attachment: audio })!,
+        "RIFF0000WAVE",
+      );
+      yield* fs.writeFileString(
+        resolveAttachmentPath({ attachmentsDir, attachment: spoof })!,
+        "private text",
+      );
+      const now = yield* DateTime.now;
+      const childId = TurnItemId.make("research-task");
+      const subagentId = NodeId.make("reviewer");
+      const base = {
+        threadId,
+        runId,
+        nodeId: null,
+        providerThreadId: null,
+        providerTurnId: null,
+        nativeItemRef: null,
+        parentItemId: null,
+        title: null,
+        status: "completed",
+        startedAt: now,
+        completedAt: now,
+        updatedAt: now,
+      } as const;
+      const user = {
+        ...base,
+        type: "user_message",
+        inputIntent: "turn_start",
+        createdBy: "user",
+        creationSource: "web",
+        attachments: [],
+      } as const;
+      const rows: Array<OrchestrationV2TurnItem> = [
+        {
+          ...user,
+          id: TurnItemId.make("second"),
+          messageId: MessageId.make("second"),
+          ordinal: 2,
+          text: "Check this ![icon.png](t3-context://v1/image/image_ref)",
+          attachments: [file],
+        },
+        {
+          ...user,
+          id: TurnItemId.make("from-automation"),
+          messageId: MessageId.make("automation"),
+          ordinal: 3,
+          createdBy: "agent",
+          creationSource: "mcp",
+          text: "Automated instruction",
+        },
+        {
+          ...base,
+          type: "subagent",
+          id: childId,
+          ordinal: 7,
+          subagentId,
+          driver: adapter.driver,
+          providerInstanceId: instanceId,
+          origin: "app_owned",
+          childThreadId: ThreadId.make("private-child"),
+          prompt: "Review the layout",
+          result: "Looks good.",
+          title: "Design check",
+        },
+        {
+          ...user,
+          id: TurnItemId.make("internal-brief"),
+          ordinal: 4,
+          messageId: MessageId.make("internal-brief"),
+          nodeId: subagentId,
+          text: "Review the layout",
+        },
+        {
+          ...base,
+          type: "assistant_message",
+          id: TurnItemId.make("child"),
+          ordinal: 5,
+          messageId: MessageId.make("nested"),
+          nodeId: subagentId,
+          parentItemId: childId,
+          text: "Nested answer",
+          attachments: [audio, spoof],
+          streaming: false,
+        },
+        {
+          ...base,
+          type: "assistant_message",
+          id: TurnItemId.make("parent"),
+          ordinal: 6,
+          messageId: MessageId.make("answer"),
+          text: `**Done**\n\n![](<${iconPath}>)\n\n<script>alert('no')</script>\n\n![remote](https://invalid.example/tracker) [bad](javascript:evil)`,
+          streaming: false,
+        },
+      ];
+      yield* (yield* EventSink.EventSinkV2).write({
+        events: rows.map((payload) => ({
+          type: "turn-item.updated" as const,
+          id: EventId.make(`event:${payload.id}`),
+          threadId,
+          occurredAt: now,
+          payload,
+        })),
+      });
+      const options = { includeMedia: true, includeSubagents: true };
+      const text = yield* exporter.preview(threadId, { ...options, format: "prompts" });
+      if (text?.body._tag !== "prompts") return assert.fail("Expected prompts");
+      assert.deepEqual(
+        text.body.prompts.map((prompt) => prompt.text),
+        ["Build it", "Check this"],
+      );
+      const page = yield* exporter.preview(threadId, { ...options, format: "html" });
+      if (page?.body._tag !== "html") return assert.fail("Expected a page");
+      assert.equal(page.mediaCount, 3);
+      assert.equal(page.omittedMediaCount, 2);
+      assert.equal(page.subagentCount, 1);
+      assert.match(
+        page.body.html,
+        /<details>.*Design check.*Review the layout.*Nested answer.*Looks good\..*<\/details>/s,
+      );
+      assert.include(page.body.html, "<strong>Done</strong>");
+      assert.include(page.body.html, "data:image/png;base64,");
+      assert.include(page.body.html, "data:audio/wav;base64,");
+      assert.notInclude(page.body.html, Buffer.from("private text").toString("base64"));
+      const plain = yield* exporter.preview(threadId, {
+        format: "html",
+        includeSubagents: false,
+        includeMedia: false,
+      });
+      if (plain?.body._tag !== "html") return assert.fail("Expected a text-only page");
+      assert.equal(plain.subagentCount, 0);
+      assert.equal(plain.mediaCount, 0);
+      assert.equal(plain.omittedMediaCount, 3);
+      assert.notInclude(plain.body.html, "Nested answer");
+      assert.notInclude(plain.body.html, "base64,");
+      for (const hidden of [
+        iconPath,
+        "<script",
+        "javascript:",
+        "private-child",
+        "invalid.example",
+        "t3-context:",
+      ])
+        assert.notInclude(page.body.html, hidden);
+      const document = yield* exporter.preview(threadId, {
+        format: "markdown",
+        includeSubagents: false,
+        includeMedia: false,
+      });
+      if (document?.body._tag !== "markdown") return assert.fail("Expected Markdown");
+      assert.include(document.body.text, "**Done**");
+      assert.include(document.body.text, "icon.png");
+      assert.notInclude(document.body.text, "Review the layout");
+      assert.notInclude(document.body.text, "Nested answer");
+      for (const hidden of [iconPath, "javascript:", "invalid.example", "<script", "t3-context:"]) {
+        assert.notInclude(document.body.text, hidden);
+      }
+    }).pipe(Effect.provide(layerTest)),
 );

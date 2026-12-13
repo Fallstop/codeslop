@@ -660,6 +660,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
             titleRegenerationSupported={titleRegenerationEnvironmentIds.has(thread.environmentId)}
             canOperateThread={rowPermissions.canOperateThread}
             triageOnly={rowPermissions.triageOnly}
+            canExport={rowPermissions.canExport}
             canShareWithGuest={rowPermissions.canShareWithGuest}
             canMoveThreads={rowPermissions.canMoveThreads}
             settlementSupported={settlementEnvironmentIds.has(thread.environmentId)}

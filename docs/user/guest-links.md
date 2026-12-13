@@ -2,6 +2,8 @@
 
 Share a single thread with a teammate in their browser—no account required. Guests see messages and agent activity stream live, and any message they send waits for your approval before running.
 
+To share only your prompts or give someone a fixed, read-only copy of the conversation, use [Share chat](./share-chat.md).
+
 ## Prerequisites and sharing
 
 - Enable **Settings → Labs → Guest links** on the host machine (turning it off pauses all active guest links on that machine).

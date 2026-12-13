@@ -1,4 +1,5 @@
 import {
+  AuthFilesystemReadScope,
   AuthOrchestrationReadScope,
   EnvironmentHttpApi,
   OrchestrationV2ThreadBoundedSnapshot,
@@ -22,6 +23,7 @@ import {
   failEnvironmentNotFound,
   requireEnvironmentScope,
 } from "../auth/http.ts";
+import { ChatExportService } from "../guest/ChatExportService.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import { traceLocalHandlerWork } from "../cloud/traceRelayRequest.ts";
 import { matchesIfNoneMatch } from "../httpConditional.ts";
@@ -71,6 +73,7 @@ export const layer = HttpApiBuilder.group(
   Effect.fnUntraced(function* (handlers) {
     const sql = yield* SqlClient.SqlClient;
     const environment = yield* ServerEnvironment.ServerEnvironmentIdentity;
+    const chatExports = yield* ChatExportService;
     const threadManagement = yield* ThreadManagementService.ThreadManagementService;
     const applicationEvents = yield* OrchestrationEventStore.OrchestrationEventStore;
     const projectStore = yield* ProjectStore.ProjectStoreV2;
@@ -245,6 +248,32 @@ export const layer = HttpApiBuilder.group(
             traceLocalHandlerWork,
           );
           return HttpServerResponse.stream(body, { contentType: "application/json" });
+        }),
+      )
+      .handle(
+        "chatExport",
+        Effect.fn("environment.orchestration.chatExport")(function* (args) {
+          yield* annotateEnvironmentRequest(args.endpoint.identifier);
+          yield* requireEnvironmentScope(AuthOrchestrationReadScope);
+          if (args.payload.format === "html" && args.payload.includeMedia) {
+            yield* requireEnvironmentScope(AuthFilesystemReadScope);
+          }
+          const preview = yield* chatExports.preview(args.params.threadId, args.payload).pipe(
+            Effect.catch(
+              Effect.fnUntraced(function* (error) {
+                if (isThreadTranscriptTooLargeError(error))
+                  return yield* failEnvironmentInvalidRequest("thread_transcript_too_large");
+                if (isThreadNotFound(error))
+                  return yield* failEnvironmentNotFound("thread_not_found");
+                return yield* failEnvironmentInternal(
+                  "orchestration_thread_snapshot_failed",
+                  error,
+                );
+              }),
+            ),
+          );
+          if (!preview) return yield* failEnvironmentNotFound("thread_not_found");
+          return preview;
         }),
       )
       .handle(

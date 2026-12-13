@@ -26,6 +26,7 @@ export type ThreadActionMenuId =
   | "mark-unread"
   | "organize"
   | "hand-off"
+  | "share-chat"
   | "share-guest"
   | "move-workspace"
   | "continue-elsewhere"
@@ -221,6 +222,7 @@ export interface ThreadActionMenuState {
   readonly snoozePresets: ReadonlyArray<SnoozePreset>;
   /** Null where the thread's server cannot hand threads off. */
   readonly machineHandoff?: ThreadActionMenuHandoffState | null | undefined;
+  readonly canExportChat?: boolean;
   /** Guest links need their own grant, so the caller checks it instead of `canOperate`. */
   readonly canShareWithGuest?: boolean;
   /** The thread's machine offers links, this client may move threads, and no move is under way. */
@@ -258,6 +260,7 @@ export function threadActionRequiresOperate(action: ThreadActionMenuId): boolean
     "new-thread-on-branch",
     "project-settings",
     "mark-unread",
+    "share-chat",
     "share-guest",
     "copy",
     "copy-path",
@@ -540,6 +543,9 @@ export function buildSidebarThreadMenuItems(
           },
         ]
       : []),
+    ...(state.canExportChat
+      ? [{ id: "share-chat" as const, label: resolve(msg("Share chat…")) }]
+      : []),
     ...(state.canShareWithGuest
       ? [{ id: "share-guest" as const, label: resolve(msg("Share with guest…")) }]
       : []),
@@ -707,6 +713,9 @@ export function buildThreadActionMenuItems(
       : []),
     ...(state.hasCompletedRun && !state.isRunning
       ? [{ id: "mark-unread" as const, label: resolve(msg("Mark unread")), icon: "mail-open" }]
+      : []),
+    ...(state.canExportChat
+      ? [{ id: "share-chat" as const, label: resolve(msg("Share chat…")), icon: "share" }]
       : []),
     ...(state.canShareWithGuest
       ? [{ id: "share-guest" as const, label: resolve(msg("Share with guest")), icon: "user-plus" }]

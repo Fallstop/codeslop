@@ -50,6 +50,10 @@ model.
   RPC, WebSocket, or MCP route can accept one. Closing, replacing, or archiving the share revokes
   every token. Guest routes also require T3 Connect to still serve the link's hostname (never rely
   on the request `Host` header alone).
+- **A read-only chat link grants access to one frozen HTML document.** [ChatShareService](../../apps/server/src/guest/ChatShareService.ts)
+  signs it with a separate key. The server renders the document again and compares it to the digest
+  reviewed by the sharer before publishing. Never accept client HTML or rebuild a shared page from
+  live history on a recipient's request. A later message or a changed file could expose new data.
 - **MCP clients (`mcp-client`) are a separate audience.** Outside agents authenticate on `/mcp` via
   PKCE OAuth ([McpOAuth](../../apps/server/src/auth/McpOAuth.ts)), with stateless client
   registration so unauthenticated callers cannot grow server state. Users grant read-only access or

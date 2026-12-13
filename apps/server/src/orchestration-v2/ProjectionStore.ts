@@ -627,9 +627,20 @@ export interface ProjectionTimelinePageOptions {
   readonly beforePosition?: number;
   readonly itemId?: TurnItemId;
   readonly attachmentId?: string;
-  readonly view?: "messages" | "activity";
+  readonly view?: "messages" | "activity" | "export" | "prompts";
   readonly limit: number;
 }
+function timelineMessageTypes(view: ProjectionTimelinePageOptions["view"]): ReadonlyArray<string> {
+  switch (view) {
+    case "prompts":
+      return ["user_message", "subagent"];
+    case "export":
+      return ["user_message", "assistant_message", "proposed_plan", "subagent"];
+    default:
+      return ["user_message", "assistant_message", "proposed_plan"];
+  }
+}
+
 export interface ProjectionTimelinePage {
   readonly items: ReadonlyArray<OrchestrationV2ProjectedTurnItem>;
   readonly totalItems: number;
@@ -10305,7 +10316,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
             INDEXED BY orchestration_v2_projection_turn_items_conversation_idx
             WHERE thread_id = ${threadId} ${visible}
               AND type NOT IN ${CONVERSATION_INDEX_EXCLUDED_TYPES}
-              AND type IN ('user_message', 'assistant_message', 'proposed_plan')`;
+              AND type IN ${sql.in(timelineMessageTypes(options.view))}`;
 
       // The cursor is a visible position. Find its key from the nearer end, skipping the
       // lookup entirely for the first page in either direction.
@@ -10415,12 +10426,12 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
                         (row) => `${row.thread_id}:${row.turn_item_id}`,
                       ),
                     );
+              const messageTypes = timelineMessageTypes(options.view);
               const inView = index.visible
                 .map((row, position) => ({ ...row, position }))
                 .filter((row) =>
                   options.itemId === undefined
-                    ? options.view === "activity" ||
-                      ["user_message", "assistant_message", "proposed_plan"].includes(row.item.type)
+                    ? options.view === "activity" || messageTypes.includes(row.item.type)
                     : row.sourceItemId === options.itemId,
                 )
                 .filter(

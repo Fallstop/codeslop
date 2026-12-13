@@ -7,6 +7,7 @@ import {
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { requestCustomSnooze } from "../components/customSnoozeDialogStore";
+import { canExportChat, openChatExportDialog } from "../components/chat/chatExportDialogState";
 import { openGuestShareDialog } from "../components/chat/guestShareDialogState";
 import {
   type AtomCommandResult,
@@ -181,6 +182,7 @@ export function useThreadActionMenu(input: {
       supports,
       snoozePresets,
       machineHandoff: readThreadActionMenuHandoffState(thread),
+      canExportChat: canExportChat(threadRef.environmentId),
       canShareWithGuest,
       canMoveWorkspace:
         thread.lineage.relationshipToParent !== "subagent" &&
@@ -339,6 +341,9 @@ export function useThreadActionMenu(input: {
           return;
         case "continue-elsewhere":
           openThreadHandoffDialog(threadRef);
+          return;
+        case "share-chat":
+          openChatExportDialog(threadRef);
           return;
         case "share-guest":
           openGuestShareDialog(threadRef);

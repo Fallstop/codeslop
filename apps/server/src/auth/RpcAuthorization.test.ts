@@ -342,8 +342,13 @@ it.effect("hands out a link code or a guest link only within what the session it
           tag,
         ): tag is Exclude<
           keyof typeof RPC_REQUIRED_SCOPES,
-          typeof WS_METHODS.peerLinksPairLink | typeof WS_METHODS.guestShareCreate
-        > => tag !== WS_METHODS.peerLinksPairLink && tag !== WS_METHODS.guestShareCreate,
+          | typeof WS_METHODS.peerLinksPairLink
+          | typeof WS_METHODS.guestShareCreate
+          | typeof WS_METHODS.chatShare
+        > =>
+          tag !== WS_METHODS.peerLinksPairLink &&
+          tag !== WS_METHODS.guestShareCreate &&
+          tag !== WS_METHODS.chatShare,
       ),
     );
     let handled = 0;
@@ -360,6 +365,12 @@ it.effect("hands out a link code or a guest link only within what the session it
             label: "Box",
             urls: [],
           };
+        }),
+      ),
+      group.toLayerHandler(WS_METHODS.chatShare, () =>
+        Effect.sync(() => {
+          handled++;
+          return { availability: "available" as const, current: null };
         }),
       ),
       group.toLayerHandler(WS_METHODS.guestShareCreate, () =>
@@ -400,7 +411,22 @@ it.effect("hands out a link code or a guest link only within what the session it
     ).toBe("unsupported");
     expect(handled).toBe(1);
     yield* supervisor[WS_METHODS.guestShareCreate]({ threadId }).pipe(Effect.exit);
+    const status = { threadId, action: { _tag: "status" } } as const;
+    expect(yield* supervisor[WS_METHODS.chatShare](status).pipe(Effect.flip)).toMatchObject({
+      requiredPermission: AuthFilesystemReadScope,
+    });
+    const reader = yield* clientWith([AuthOrchestrationReadScope, AuthFilesystemReadScope]);
+    expect(yield* reader[WS_METHODS.chatShare](status).pipe(Effect.flip)).toMatchObject({
+      requiredPermission: AuthAccessWriteScope,
+    });
     expect(handled).toBe(2);
+    const owner = yield* clientWith([
+      AuthAccessWriteScope,
+      AuthOrchestrationReadScope,
+      AuthFilesystemReadScope,
+    ]);
+    expect((yield* owner[WS_METHODS.chatShare](status)).availability).toBe("available");
+    expect(handled).toBe(3);
   }).pipe(Effect.scoped),
 );
 

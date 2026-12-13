@@ -1,3 +1,5 @@
+import { canExportChat } from "@t3tools/client-runtime/state/chat-export";
+import { AuthOrchestrationReadScope } from "@t3tools/contracts";
 import { canShareWithGuest } from "@t3tools/client-runtime/state/guest-share";
 import { threadRuntimeCanArchive } from "@t3tools/client-runtime/state/models";
 import { threadCanStartHandoff } from "@t3tools/client-runtime/state/peerLinks";
@@ -62,7 +64,7 @@ import {
 import { environmentPresentations } from "../../state/environments.ts";
 import { beginNewChat, newChatDraftAtom, selectNewChatProject } from "../../state/newChat.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
-import { serverEnvironment } from "../../state/server.ts";
+import { serverEnvironment, useEnvironmentScope } from "../../state/server.ts";
 import { useThreadSearch } from "../../state/threadList.ts";
 import {
   environmentProjects,
@@ -362,6 +364,10 @@ function CommandPaletteContent() {
   const guestSharePermitted = useAtomValue(
     serverEnvironment.createGuestShare.permissionAtom(activeThreadRef?.environmentId ?? null),
   );
+  const canExport = canExportChat(
+    useEnvironmentScope(activeThreadRef?.environmentId ?? null, AuthOrchestrationReadScope),
+    activeServerConfig ?? undefined,
+  );
   const shareWithGuestAllowed =
     activeThreadRef !== null &&
     canShareWithGuest(guestSharePermitted, activeServerConfig ?? undefined);
@@ -523,6 +529,15 @@ function CommandPaletteContent() {
           run: () => runCommand(command),
         })),
       );
+      if (canExport) {
+        actions.push({
+          key: "chatExport",
+          kind: "action",
+          title: m(msg("Share chat")),
+          searchTerms: ["share", "export", "chat", "prompts", "markdown", "html"],
+          run: () => openTabDetail("Chats", "ChatExport", activeThreadRef),
+        });
+      }
       if (shareWithGuestAllowed) {
         actions.push({
           key: "shareWithGuest",
@@ -612,6 +627,7 @@ function CommandPaletteContent() {
     activeThread,
     activeThreadRef,
     canMoveWorkspace,
+    canExport,
     shareWithGuestAllowed,
     canTriage,
     labelByEnvironmentId,

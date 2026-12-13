@@ -1,4 +1,6 @@
 import * as WorktreeBranchSync from "./WorktreeBranchSync.ts";
+import * as ChatExportService from "../guest/ChatExportService.ts";
+import * as ChatShareService from "../guest/ChatShareService.ts";
 import * as GuestShareService from "../guest/GuestShareService.ts";
 import * as UsageLimitRecoveryWorker from "./UsageLimitRecoveryWorker.ts";
 import * as Scheduler from "../scheduling/Scheduler.ts";
@@ -457,6 +459,10 @@ export const layerProduction = Layer.mergeAll(
   layerThreadWorkspaceServiceProvided,
   layerSecretRequestsProvided,
   layerFeedbackStoreProvided,
+  ChatShareService.layer.pipe(
+    Layer.provideMerge(ChatExportService.layer),
+    Layer.provide(layerThreadManagementProvided),
+  ),
   GuestShareService.layer.pipe(Layer.provide(layerOrchestratorProvided)),
   UsageLimitRecoveryWorker.layer.pipe(
     Layer.provide(Layer.merge(layerThreadManagementProvided, layerOrchestratorProvided)),

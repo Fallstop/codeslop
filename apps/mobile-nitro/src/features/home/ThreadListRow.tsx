@@ -1,3 +1,5 @@
+import { canExportChat } from "@t3tools/client-runtime/state/chat-export";
+import { AuthOrchestrationReadScope } from "@t3tools/contracts";
 import { formatModelSlugName } from "@t3tools/shared/model";
 import { toServerClock } from "@t3tools/client-runtime/clock";
 import { offersLinkedEnvironments } from "@t3tools/client-runtime/link-request";
@@ -66,7 +68,7 @@ import { beginNewChat, updateNewChat } from "../../state/newChat.ts";
 import { threadHandoffEnvironment } from "../../state/peerLinks.ts";
 import { projectEnvironment } from "../../state/projects.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
-import { serverEnvironment } from "../../state/server.ts";
+import { serverEnvironment, readEnvironmentScope } from "../../state/server.ts";
 import { environmentServerConfigsAtom, useNowAfter } from "../../state/threadList.ts";
 import { warmThread } from "../../state/threads.ts";
 import { type MenuEntry, ContextMenu } from "../../ui/ContextMenu.tsx";
@@ -1252,6 +1254,9 @@ function ThreadListRowView(props: ThreadRowData) {
       case "mark-unread":
         Actions.markThreadUnread(thread);
         return;
+      case "share-chat":
+        navigation.push("ChatExport", { environmentId: thread.environmentId, threadId: thread.id });
+        return;
       case "share-guest":
         navigation.push("ThreadGuestShare", {
           environmentId: thread.environmentId,
@@ -1349,6 +1354,10 @@ function ThreadListRowView(props: ThreadRowData) {
       snoozeEntries,
       canMoveUp: item.canMoveUp,
       canMoveDown: item.canMoveDown,
+      canExport: canExportChat(
+        readEnvironmentScope(thread.environmentId, AuthOrchestrationReadScope),
+        config,
+      ),
       canShareWithGuest: canShareWithGuest(sharePermitted, config),
       canMoveWorkspace,
       canContinueElsewhere,
@@ -1773,6 +1782,7 @@ function threadRowMenu(input: {
   readonly snoozeEntries: ReadonlyArray<MenuEntry>;
   readonly canMoveUp: boolean;
   readonly canMoveDown: boolean;
+  readonly canExport: boolean;
   readonly canShareWithGuest: boolean;
   readonly canMoveWorkspace: boolean;
   readonly canContinueElsewhere: boolean;
@@ -1910,6 +1920,9 @@ function threadRowMenu(input: {
             disabled: !threadRuntimeCanArchive(thread.runtime),
           },
         ]
+      : []),
+    ...(input.canExport
+      ? [{ id: "share-chat", title: m(msg("Share chat")), image: "square.and.arrow.up" }]
       : []),
     ...(input.canShareWithGuest
       ? [{ id: "share-guest", title: m(msg("Share with guest")), image: "person.badge.plus" }]

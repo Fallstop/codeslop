@@ -2635,6 +2635,10 @@ export function createServerEnvironmentAtoms<R, E>(
       scheduler: workflowDefinitionScheduler,
       concurrency: workflowDefinitionConcurrency,
     }),
+    manageChatShare: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:chat-share:manage",
+      tag: WS_METHODS.chatShare,
+    }),
     createGuestShare: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:guest-share:create",
       tag: WS_METHODS.guestShareCreate,

@@ -1,3 +1,5 @@
+import * as ServerConfig from "../config.ts";
+import * as ChatExportService from "../guest/ChatExportService.ts";
 import { assert, describe, it } from "@effect/vitest";
 import {
   AuthOrchestrationReadScope,
@@ -411,6 +413,8 @@ const withHttp = <A>(use: (get: (path: string) => Promise<Response>) => Promise<
     const context = yield* Effect.context<Layer.Success<typeof TestLayer>>();
     const appLayer = HttpApiBuilder.layer(OrchestrationApi).pipe(
       Layer.provide(OrchestrationHttp.layer),
+      Layer.provide(ChatExportService.layer),
+      Layer.provide(ServerConfig.layerTest(".", { prefix: "t3-test-export-" })),
       Layer.provide(auth),
       Layer.provide(Layer.succeedContext(context)),
       Layer.provide(NodeHttpPlatform.layer),

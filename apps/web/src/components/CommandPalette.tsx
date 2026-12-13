@@ -87,6 +87,7 @@ import {
   PlugIcon,
   SquarePenIcon,
   TextSearchIcon,
+  ShareIcon,
   UserPlusIcon,
   WorkflowIcon,
 } from "lucide-react";
@@ -294,6 +295,7 @@ import { Checkbox } from "./ui/checkbox";
 import { ProjectFilePicker } from "./files/ProjectFilePicker";
 import { openLinkPullRequestDialog } from "./pullRequest/LinkPullRequestDialog";
 import { canShareWithGuestAtom } from "./chat/guestShareAvailability";
+import { canExportChatAtom, openChatExportDialog } from "./chat/chatExportDialogState";
 import { openGuestShareDialog } from "./chat/guestShareDialogState";
 import { openUseInAnotherApp } from "./mcp/useInAnotherAppDialogStore";
 import { ProjectContentSearchDialog } from "./search/ProjectContentSearchDialog";
@@ -603,6 +605,7 @@ function OpenCommandPaletteDialog(props: {
   const activeThreadServerConfig = useServerConfigs().get(
     activeThread?.environmentId ?? ("" as EnvironmentId),
   );
+  const canExportActiveChat = useAtomValue(canExportChatAtom(activeThread?.environmentId ?? null));
   const canShareActiveThreadWithGuest = useAtomValue(
     canShareWithGuestAtom(activeThread?.environmentId ?? ("" as EnvironmentId)),
   );
@@ -1837,6 +1840,21 @@ function OpenCommandPaletteDialog(props: {
       icon: <BotIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
         useRightPanelStore.getState().open(threadRef, "subagents");
+      },
+    });
+  }
+
+  if (activeThread && canExportActiveChat) {
+    const threadRef = scopeThreadRef(activeThread.environmentId, activeThread.id);
+    actionItems.push({
+      kind: "action",
+      value: "action:share-chat",
+      shortcutCommand: "thread.share",
+      searchTerms: ["share", "chat", "export", "prompts", "transcript", "markdown", "html", "link"],
+      title: gt`Share chat…`,
+      icon: <ShareIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        openChatExportDialog(threadRef);
       },
     });
   }
@@ -3203,6 +3221,13 @@ function OpenCommandPaletteDialog(props: {
       if (matchingItem) {
         executeItem(matchingItem);
       }
+      return;
+    }
+    if (command === "thread.share" && activeThread && canExportActiveChat) {
+      event.preventDefault();
+      event.stopPropagation();
+      setOpen(false);
+      openChatExportDialog(scopeThreadRef(activeThread.environmentId, activeThread.id));
       return;
     }
     if (command === "thread.copyReference") {

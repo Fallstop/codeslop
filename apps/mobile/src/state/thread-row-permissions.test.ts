@@ -1,5 +1,6 @@
 import {
   AuthOrchestrationOperateScope,
+  AuthOrchestrationReadScope,
   EnvironmentId,
   type AuthSessionState,
   type ServerConfig,
@@ -28,6 +29,7 @@ function serverConfig(options: { readonly guestSharingEnabled?: boolean }): Serv
   return {
     environment: {
       capabilities: {
+        chatExport: true,
         peerLinks: true,
       },
     },
@@ -71,7 +73,12 @@ describe("createThreadRowPermissionsAtom", () => {
 
     // Granting operate + guest share on ENV_A updates ENV_A while preserving ENV_B's entry reference.
     const previousB = initial.get(ENV_B);
-    registry.set(sessionA, AsyncResult.success(sessionState([AuthOrchestrationOperateScope])));
+    registry.set(
+      sessionA,
+      AsyncResult.success(
+        sessionState([AuthOrchestrationOperateScope, AuthOrchestrationReadScope]),
+      ),
+    );
     registry.set(guestShareA, true);
     registry.set(configs, new Map([[ENV_A, serverConfig({ guestSharingEnabled: true })]]));
     registry.set(moveA, true);
@@ -81,6 +88,7 @@ describe("createThreadRowPermissionsAtom", () => {
     expect(granted.get(ENV_A)).toEqual({
       canOperateThread: true,
       triageOnly: false,
+      canExport: true,
       canShareWithGuest: true,
       canMoveThreads: true,
       canGroupThreads: false,
@@ -93,6 +101,7 @@ describe("createThreadRowPermissionsAtom", () => {
     expect(deniedB.get(ENV_B)).toEqual({
       canOperateThread: false,
       triageOnly: false,
+      canExport: false,
       canShareWithGuest: false,
       canMoveThreads: false,
       canGroupThreads: false,

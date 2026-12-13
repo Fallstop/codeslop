@@ -1,3 +1,4 @@
+import { canExportChat } from "@t3tools/client-runtime/state/chat-export";
 import { resolveThreadRequest } from "@t3tools/client-runtime/state/thread-status";
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
 import {
@@ -48,6 +49,7 @@ import {
 } from "@t3tools/client-runtime/work-log/thread-feed";
 import {
   AuthOrchestrationOperateScope,
+  AuthOrchestrationReadScope,
   isProviderNativeSubagentThread,
   type RunId,
   type ScopedThreadRef,
@@ -656,6 +658,10 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
         }
       : {}),
   });
+  const canRead = useEnvironmentScope(environmentId, AuthOrchestrationReadScope);
+  const canExport = useAtomValue(serverEnvironment.configValueAtom(environmentId), (config) =>
+    canExportChat(canRead, config ?? undefined),
+  );
   const canShareWithGuest = useCanShareWithGuest(environmentId);
   const { totalCount: linkedPullRequests, hasOverflow: hasLinkedPullRequestOverflow } =
     gitMenu.linkedPullRequests;
@@ -782,6 +788,16 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
               msg`${plural({ count: linkedPullRequests }, { other: part`${{ count: linkedPullRequests }} linked` })}`,
             ),
             onPress: () => navigation.push("ThreadPullRequests", threadRef),
+          },
+        ]
+      : []),
+    ...(canExport
+      ? [
+          {
+            id: "thread-share-chat",
+            title: m(msg("Share chat")),
+            icon: "square.and.arrow.up",
+            onPress: () => navigation.push("ChatExport", threadRef),
           },
         ]
       : []),

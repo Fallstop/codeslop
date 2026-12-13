@@ -2,6 +2,7 @@ import { msg } from "gt-i18n";
 import { translatableMessage } from "../errors/translatable.ts";
 import {
   ORCHESTRATION_V2_WS_METHODS,
+  type ChatExportOptions,
   type EnvironmentId,
   type ThreadId,
   type OrchestrationV2ThreadLinkMetadata,
@@ -35,6 +36,10 @@ import * as RemoteEnvironmentAuthorization from "../authorization/service.ts";
 import * as ManagedRelayDpopSigner from "../relay/managedRelay.ts";
 import { EnvironmentRpcUnavailableError, request } from "../rpc/client.ts";
 import type { EnvironmentShellState } from "./shell.ts";
+import {
+  executeConnectedEnvironmentHttpRequest,
+  withOrchestrationProtocolHeader,
+} from "./environmentHttpAuth.ts";
 import { fetchEnvironmentThreadTranscript } from "./threadTranscriptHttp.ts";
 
 export function createOrchestrationEnvironmentAtoms<R, E>(
@@ -121,6 +126,28 @@ export function createOrchestrationEnvironmentAtoms<R, E>(
           ]),
         );
       }),
+    }),
+    chatExport: createEnvironmentCommand(runtime, {
+      label: "environment-data:orchestration:chat-export",
+      execute: ({
+        threadId,
+        options,
+      }: {
+        readonly threadId: ThreadId;
+        readonly options: ChatExportOptions;
+      }) =>
+        executeConnectedEnvironmentHttpRequest({
+          group: "orchestration",
+          method: "POST",
+          url: (urls) => urls.chatExport({ params: { threadId } }),
+          timeoutMs: 60_000,
+          request: ({ client, headers }) =>
+            client.chatExport({
+              params: { threadId },
+              headers: withOrchestrationProtocolHeader(headers),
+              payload: options,
+            }),
+        }),
     }),
     threadTranscript: createEnvironmentCommand(runtime, {
       label: "environment-data:orchestration:thread-transcript",

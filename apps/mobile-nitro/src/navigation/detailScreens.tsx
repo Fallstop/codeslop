@@ -1,3 +1,4 @@
+import { ChatExportScreen } from "../features/thread/ChatExportScreen.tsx";
 import { msg } from "gt-i18n";
 import { createStackNavigator } from "nitro-ui-navigation";
 
@@ -290,6 +291,11 @@ export function detailScreens(m: MessageResolver) {
         name="ThreadPullRequests"
         component={ThreadPullRequestsScreen}
         options={{ title: m(msg("Linked pull requests")) }}
+      />
+      <DetailStack.Screen
+        name="ChatExport"
+        component={ChatExportScreen}
+        options={{ title: m(msg("Share chat")) }}
       />
       <DetailStack.Screen
         name="ThreadGuestShare"

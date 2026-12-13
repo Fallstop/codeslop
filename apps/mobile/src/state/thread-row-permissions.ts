@@ -1,7 +1,9 @@
+import { canExportChat } from "@t3tools/client-runtime/state/chat-export";
 import { offersLinkedEnvironments } from "@t3tools/client-runtime/link-request";
 import { sessionDeniesScope } from "@t3tools/client-runtime/state/session";
 import {
   AuthOrchestrationOperateScope,
+  AuthOrchestrationReadScope,
   type AuthSessionState,
   type EnvironmentId,
   type ServerConfig,
@@ -14,6 +16,7 @@ import { canShareWithGuest } from "@t3tools/client-runtime/state/guest-share";
 export interface ThreadRowPermissions {
   readonly canOperateThread: boolean;
   readonly triageOnly: boolean;
+  readonly canExport: boolean;
   readonly canShareWithGuest: boolean;
   readonly canMoveThreads: boolean;
   /** The machine has Thread groups on and this connection may change its threads. */
@@ -23,6 +26,7 @@ export interface ThreadRowPermissions {
 export const DEFAULT_THREAD_ROW_PERMISSIONS: ThreadRowPermissions = {
   canOperateThread: false,
   triageOnly: true,
+  canExport: false,
   canShareWithGuest: false,
   canMoveThreads: false,
   canGroupThreads: false,
@@ -32,19 +36,19 @@ function samePermissions(left: ThreadRowPermissions, right: ThreadRowPermissions
   return (
     left.canOperateThread === right.canOperateThread &&
     left.triageOnly === right.triageOnly &&
+    left.canExport === right.canExport &&
     left.canShareWithGuest === right.canShareWithGuest &&
     left.canMoveThreads === right.canMoveThreads &&
     left.canGroupThreads === right.canGroupThreads
   );
 }
 
-function sessionHasOperateScope(result: AsyncResult.AsyncResult<AuthSessionState, unknown>) {
+function sessionHasScope(
+  result: AsyncResult.AsyncResult<AuthSessionState, unknown>,
+  scope: typeof AuthOrchestrationOperateScope | typeof AuthOrchestrationReadScope,
+) {
   const session = AsyncResult.getOrElse(result, () => null);
-  return (
-    result._tag !== "Failure" &&
-    session !== null &&
-    sessionGrantsScope(session, AuthOrchestrationOperateScope)
-  );
+  return result._tag !== "Failure" && session !== null && sessionGrantsScope(session, scope);
 }
 
 export function createThreadRowPermissionsAtom(input: {
@@ -64,13 +68,14 @@ export function createThreadRowPermissionsAtom(input: {
     for (const environmentId of get(input.environmentIdsAtom)) {
       const session = get(input.sessionStateAtom(environmentId));
       const config = configs.get(environmentId);
-      const canOperateThread = sessionHasOperateScope(session);
+      const canOperateThread = sessionHasScope(session, AuthOrchestrationOperateScope);
       // Until the host answers, only settle, snooze and their undo are offered: they can queue.
       const triageOnly =
         !sessionDeniesScope(session, AuthOrchestrationOperateScope) && !canOperateThread;
       const computed: ThreadRowPermissions = {
         canOperateThread,
         triageOnly,
+        canExport: canExportChat(sessionHasScope(session, AuthOrchestrationReadScope), config),
         canShareWithGuest: canShareWithGuest(
           get(input.guestSharePermissionAtom(environmentId)),
           config,
