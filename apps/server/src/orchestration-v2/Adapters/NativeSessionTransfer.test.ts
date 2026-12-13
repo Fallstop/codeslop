@@ -1,3 +1,4 @@
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
 import { ClaudeSettings, CodexSettings } from "@t3tools/contracts";
@@ -21,7 +22,7 @@ const TestLayer = Layer.mergeAll(
   IdAllocator.layer,
   McpProviderSessions.layer,
   ServerConfig.layerTest(process.cwd(), { prefix: "t3-native-transfer-" }),
-).pipe(Layer.provideMerge(NodeServices.layer));
+).pipe(Layer.provideMerge(Layer.merge(NodeServices.layer, NodeCrypto.layer)));
 
 const claudeTransfer = (homePath: string) =>
   Effect.gen(function* () {

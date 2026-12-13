@@ -152,7 +152,7 @@ const targetMachine = (input: {
         }),
         threadManagement,
         receipts,
-        IdAllocator.layer,
+        IdAllocator.layer.pipe(Layer.provide(NodeCrypto.layer)),
       ),
     ),
   );

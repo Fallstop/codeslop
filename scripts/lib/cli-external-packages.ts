@@ -13,6 +13,9 @@ const CLI_RUNTIME_EXTERNAL_PREFIXES = [
   "@transcribe-cpp/",
   "koffi",
   "@koromix/",
+  // The dictation cleanup worker requires it from disk and it loads per-platform binaries.
+  "onnxruntime-node",
+  "onnxruntime-common",
   // The local speech worker imports it from disk to encode MP3 off the server's thread.
   "@breezystack/lamejs",
   // Speech Rule Engine reads its rule files from beside its module, and requires these.
@@ -30,11 +33,6 @@ const CLI_RUNTIME_EXTERNAL_PREFIXES = [
   // transformers statically imports sharp and onnxruntime-common, which the
   // single executable cannot `import` (built-ins only).
   "@huggingface/",
-  // onnxruntime-node requires its addon by a path relative to its own lib dir;
-  // inlined, that resolves against apps/server/dist and semantic search
-  // silently degrades to lexical-only. onnxruntime-common is required by name.
-  "onnxruntime-node",
-  "onnxruntime-common",
   // @huggingface/transformers statically imports sharp, a libvips addon that
   // loads its @img/sharp-<platform> binding by package name. Inlined, the whole
   // embedding chunk fails to load. semver, detect-libc and @img/colour are its

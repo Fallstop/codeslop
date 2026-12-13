@@ -53,10 +53,7 @@ export function hasUnseenCompletion(thread: ThreadUnseenCompletionInput): boolea
   return completedAtMs > lastVisitedAtMs;
 }
 
-export function resolveThreadListStatus(thread: ThreadListStatusInput): ThreadListStatus {
-  // Nothing runs here while the work is on its way or lives elsewhere.
-  const handoff = machineHandoffStatus(thread);
-  if (handoff !== null) return handoff;
+export function resolveThreadRequest(thread: ThreadListStatusInput) {
   if (thread.hasPendingApprovals || thread.pendingSubagentRequest === "approval") {
     return "approval";
   }
@@ -67,6 +64,14 @@ export function resolveThreadListStatus(thread: ThreadListStatusInput): ThreadLi
   if ((thread.pendingGuestMessageCount ?? 0) > 0) {
     return "request";
   }
+  return null;
+}
+
+export function resolveThreadListStatus(thread: ThreadListStatusInput): ThreadListStatus {
+  const handoff = machineHandoffStatus(thread);
+  if (handoff !== null) return handoff;
+  const request = resolveThreadRequest(thread);
+  if (request) return request;
   const connectionStatus = resolveThreadConnectionStatus(thread);
   if (connectionStatus !== null) return connectionStatus;
   if (thread.runtime?.status === "running" && thread.blockedOnThreadWait === true) {

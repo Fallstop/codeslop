@@ -41,11 +41,9 @@ describe("shouldBundleCliDependency", () => {
       "transcribe-cpp",
       "@transcribe-cpp/win32-x64-cpu-vulkan",
       "koffi",
+      "onnxruntime-node",
       "@clerk/electron-passkeys",
       "node-addon-api",
-      // Ships prebuilt addons rather than building them, and reaches them by a
-      // path relative to its own directory -- unreachable from a bundle chunk.
-      "onnxruntime-node",
       "onnxruntime-common",
     ]) {
       assert.strictEqual(shouldBundleCliDependency(id), false, id);
@@ -93,7 +91,6 @@ it.layer(NodeServices.layer)("external package dependency closure", (it) => {
   }).pipe(Effect.cached, Effect.runSync);
 
   const isRuntimeExternal = isRuntimeExternalCliDependency;
-
   it.effect("keeps every runtime dependency of an external package external too", () =>
     Effect.gen(function* () {
       const installed = yield* readInstalledPackages;

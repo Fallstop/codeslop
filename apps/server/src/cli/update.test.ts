@@ -108,9 +108,14 @@ it.effect("reads the newest version from the update feed file a mirror publishes
       yield* resolve("nightly", "linux", "arm64", "version: '1.5.0-nightly.20261101.2'\n"),
       "1.5.0-nightly.20261101.2",
     );
+    assert.equal(
+      yield* resolve("stable", "win32", "x64", "'version': '1.4.0'\nfiles: []\n"),
+      "1.4.0",
+    );
     assert.deepStrictEqual(requested, [
       "https://updates.example.com/t3code/latest-mac.yml?token=abc",
       "https://updates.example.com/t3code/nightly-linux-arm64.yml?token=abc",
+      "https://updates.example.com/t3code/latest.yml?token=abc",
     ]);
     // A feed for the wrong track is not trusted to mean the requested one.
     assert.include(
@@ -199,27 +204,35 @@ it.layer(NodeServices.layer)("slop update under a managed policy", (it) => {
 });
 
 it.layer(NodeServices.layer)("slop update launcher", (it) => {
-  it.effect("replaces a legacy symlink with a script that execs the new version", () =>
+  it.effect.each([
+    { home: "the physical codeslop home", symlinked: false },
+    { home: "a symlink to the codeslop home", symlinked: true },
+  ])("updates the version a legacy symlink runs using $home", ({ symlinked }) =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const root = yield* fs.makeTempDirectoryScoped({ prefix: "slop-update-" });
-      const oldExe = path.join(root, "runtime/versions/1.0.0/slop");
-      const newExe = path.join(root, "runtime/versions/2.0.0/slop");
+      const home = path.join(root, "home");
+      const alias = path.join(root, "home-link");
+      const baseDir = symlinked ? alias : home;
+      const oldExe = path.join(home, "runtime/versions/1.0.0/slop");
+      const newExe = path.join(baseDir, "runtime/versions/2.0.0/slop");
       const launcher = path.join(root, "bin/slop");
+      yield* fs.makeDirectory(home);
+      if (symlinked) yield* fs.symlink(home, alias);
       for (const file of [oldExe, newExe]) {
         yield* fs.makeDirectory(path.dirname(file), { recursive: true });
         yield* fs.writeFileString(file, "");
       }
       yield* fs.makeDirectory(path.dirname(launcher), { recursive: true });
       yield* fs.symlink(oldExe, launcher);
-      const script = path.join(root, "bin/t3-script");
+      const script = path.join(root, "bin/slop-script");
       yield* fs.writeFileString(script, posixLauncherScript(oldExe), { mode: 0o755 });
-      yield* fs.writeFileString(path.join(root, "runtime/launchers"), `${script}\n`);
+      yield* fs.writeFileString(path.join(home, "runtime/launchers"), `${script}\n`);
 
       const repointed = yield* repointLauncher({
         launchedAs: launcher,
-        baseDir: root,
+        baseDir,
         targetEntryPath: newExe,
       });
 
@@ -240,8 +253,8 @@ it.layer(NodeServices.layer)("slop update launcher", (it) => {
       const baseDir = path.join(root, "home");
       const runtimeDir = path.join(baseDir, "runtime");
       const launcher = path.join(root, "custom bin", "slop.cmd");
-      const launchedAs = path.join(runtimeDir, "versions", "1.0.0", "t3.exe");
-      const targetEntryPath = path.join(runtimeDir, "versions", "2.0.0", "t3.exe");
+      const launchedAs = path.join(runtimeDir, "versions", "1.0.0", "slop.exe");
+      const targetEntryPath = path.join(runtimeDir, "versions", "2.0.0", "slop.exe");
       yield* fs.makeDirectory(runtimeDir, { recursive: true });
       yield* fs.makeDirectory(path.dirname(launcher), { recursive: true });
       yield* fs.writeFileString(launcher, `@echo off\r\n"${launchedAs}" %*`);
@@ -271,6 +284,65 @@ it.layer(NodeServices.layer)("slop update launcher", (it) => {
   );
 
   it.effect.skipIf(HostProcess.Platform.defaultValue() === "win32")(
+    "repoints a Windows launcher written through the physical path of a linked home",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const root = yield* fs.realPath(yield* fs.makeTempDirectoryScoped());
+        const physicalHome = path.join(root, "physical");
+        const linkedHome = path.join(root, "linked");
+        const physicalVersions = path.join(physicalHome, "runtime", "versions");
+        yield* fs.makeDirectory(physicalVersions, { recursive: true });
+        yield* fs.symlink(physicalHome, linkedHome);
+        const launchedAs = path.join(physicalVersions, "1.0.0", "slop.exe");
+        const targetEntryPath = path.join(linkedHome, "runtime", "versions", "2.0.0", "slop.exe");
+        const shim = path.join(root, "bin", "slop.cmd");
+        yield* fs.makeDirectory(path.dirname(shim), { recursive: true });
+        yield* fs.writeFileString(shim, `@echo off\r\n"${launchedAs}" %*`);
+
+        const repointed = yield* repointLauncher({
+          launchedAs,
+          baseDir: linkedHome,
+          targetEntryPath,
+        }).pipe(Effect.provideService(HostProcess.Environment, { PATH: path.dirname(shim) }));
+
+        assert.equal(Option.getOrUndefined(repointed), shim);
+        assert.equal(yield* fs.readFileString(shim), `@echo off\r\n"${targetEntryPath}" %*`);
+      }).pipe(Effect.scoped, Effect.provideService(HostProcess.Platform, "win32")),
+  );
+
+  it.effect.skipIf(HostProcess.Platform.defaultValue() === "win32")(
+    "repoints a Windows launcher that names the home through a link",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const root = yield* fs.realPath(yield* fs.makeTempDirectoryScoped());
+        const physicalHome = path.join(root, "physical");
+        const linkedHome = path.join(root, "linked");
+        const physicalVersions = path.join(physicalHome, "runtime", "versions");
+        yield* fs.makeDirectory(path.join(physicalVersions, "1.0.0"), { recursive: true });
+        yield* fs.writeFileString(path.join(physicalVersions, "1.0.0", "slop.exe"), "");
+        yield* fs.symlink(physicalHome, linkedHome);
+        const launchedAs = path.join(linkedHome, "runtime", "versions", "1.0.0", "slop.exe");
+        const targetEntryPath = path.join(physicalVersions, "2.0.0", "slop.exe");
+        const shim = path.join(root, "bin", "slop.cmd");
+        yield* fs.makeDirectory(path.dirname(shim), { recursive: true });
+        yield* fs.writeFileString(shim, `@echo off\r\n"${launchedAs}" %*`);
+
+        const repointed = yield* repointLauncher({
+          launchedAs,
+          baseDir: physicalHome,
+          targetEntryPath,
+        }).pipe(Effect.provideService(HostProcess.Environment, { PATH: path.dirname(shim) }));
+
+        assert.equal(Option.getOrUndefined(repointed), shim);
+        assert.equal(yield* fs.readFileString(shim), `@echo off\r\n"${targetEntryPath}" %*`);
+      }).pipe(Effect.scoped, Effect.provideService(HostProcess.Platform, "win32")),
+  );
+
+  it.effect.skipIf(HostProcess.Platform.defaultValue() === "win32")(
     "finds the script that ran this executable and rewrites it, keeping aliases and arguments",
     () =>
       Effect.gen(function* () {
@@ -278,7 +350,7 @@ it.layer(NodeServices.layer)("slop update launcher", (it) => {
         const path = yield* Path.Path;
         const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
         const root = yield* fs.realPath(
-          yield* fs.makeTempDirectoryScoped({ prefix: "t3-update-" }),
+          yield* fs.makeTempDirectoryScoped({ prefix: "slop-update-" }),
         );
         // A quote and a space in the home path exercise the script's quoting.
         const home = path.join(root, "it's home");
@@ -339,7 +411,7 @@ it.layer(NodeServices.layer)("slop update launcher", (it) => {
         assert.isTrue(Option.isNone(yield* repoint({ PATH: path.dirname(launcher) })));
         assert.equal(yield* fs.readFileString(launcher), edited);
 
-        const custom = path.join(root, "custom/bin/t3");
+        const custom = path.join(root, "custom/bin/slop");
         yield* fs.makeDirectory(path.dirname(custom), { recursive: true });
         for (const command of [launcher, custom]) {
           yield* fs.writeFileString(command, posixLauncherScript(entry("1.0.0")), { mode: 0o755 });
@@ -375,7 +447,7 @@ it.layer(NodeServices.layer)("slop update launcher", (it) => {
       if (recorded !== undefined) {
         yield* fs.writeFileString(path.join(root, "runtime/launchers"), recorded);
       }
-      // A launcher in the T3 home itself, which neither PATH nor the default bin dir reaches.
+      // A launcher in the codeslop home itself, which neither PATH nor the default bin dir reaches.
       const launcher = path.join(root, "slop");
       yield* fs.symlink(path.join(root, "runtime/versions/1.0.0/slop"), launcher);
 
@@ -541,7 +613,7 @@ it.layer(NodeServices.layer)("slop update checks the database before switching",
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-update-" });
+      const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "slop-update-" });
       const databasePath = path.join(baseDir, "userdata", "statev2.sqlite");
       const runtime = pinnedRuntimePaths(path, baseDir, targetVersion, "linux");
       yield* fs.makeDirectory(runtime.versionDir, { recursive: true });
@@ -617,7 +689,7 @@ it.layer(NodeServices.layer)("slop update checks the database before switching",
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-update-mirror-401-" });
+      const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "slop-update-mirror-401-" });
       const service = Layer.mock(BootService.BootService, {
         status: Effect.succeed<BootService.BootServiceStatus>({
           supported: true,

@@ -18,19 +18,20 @@ See [Install codeslop](./install.md#command-line) for installation (`curl -fsSL 
 
 ## Background service and updates
 
-| Command                           | Description                                                                                                                                         |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `slop service`                    | Manage the background service (`install`, `status`, `restart`, `uninstall`, `protect [--undo]`). See [Background service](./background-service.md). |
-| `slop update [version]`           | Update `slop` and the service (`--channel nightly`, `--allow-downgrade`, `--yes`).                                                                  |
-| `slop install` / `slop uninstall` | Install or remove the `slop` launcher and background service (keeps `~/.t3/userdata`).                                                              |
+| Command                 | Description                                                                                                                                         |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `slop service`          | Manage the background service (`install`, `status`, `restart`, `uninstall`, `protect [--undo]`). See [Background service](./background-service.md). |
+| `slop update [version]` | Update `slop` and the service (`--channel nightly`, `--allow-downgrade`, `--yes`).                                                                  |
+| `slop install`          | Install this version as the `slop` command. To install the background service, run `slop service install`.                                          |
+| `slop uninstall`        | Remove the launcher, background service, and downloaded versions (keeps `~/.t3/userdata` and `service.env`).                                        |
 
 ## Threads, projects, and workflows
 
-| Command         | Description                                                                                                                                                                                                   |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `slop thread`   | Script threads on the host (`start`, `send`, `show`, `list`; supports `--wait`, `--json`, `--worktree`, `--provider`, `--model`, `--option`). See [Host scripts](./outside-agents.md#host-scripts-t3-thread). |
-| `slop project`  | Manage projects on the host (e.g. `slop project add <path> --track <folder>`).                                                                                                                                |
-| `slop workflow` | Start and steer durable workflows (`start`, `list`, `show`, `resume`, `cancel`, `questions`, `signal`, `withdraw`, `hooks`, `store`). See [Workflows](./workflows.md).                                        |
+| Command         | Description                                                                                                                                                                                                                  |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `slop thread`   | Script threads on the host (`start`, `send`, `show`, `configure`, `list`; supports `--wait`, `--json`, `--worktree`, `--provider`, `--model`, `--option`). See [Host scripts](./outside-agents.md#host-scripts-slop-thread). |
+| `slop project`  | Manage projects on the host (e.g. `slop project add <path> --track <folder>`).                                                                                                                                               |
+| `slop workflow` | Start and steer durable workflows (`start`, `list`, `show`, `resume`, `cancel`, `questions`, `signal`, `withdraw`, `hooks`, `store`). See [Workflows](./workflows.md).                                                       |
 
 ## Environments, auth, themes, and policy
 
