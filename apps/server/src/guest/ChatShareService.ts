@@ -3,7 +3,7 @@ import {
   ChatShareError,
   type ChatShareInput,
   type ChatShareState,
-  GUEST_SHARE_TTL_MS,
+  DEFAULT_SHARE_DURATION_MINUTES,
   IsoDateTime,
   ThreadId,
 } from "@t3tools/contracts";
@@ -129,7 +129,9 @@ const make = Effect.gen(function* () {
         threadId,
         digest: action.digest,
         expiresAt: DateTime.formatIso(
-          DateTime.add(yield* DateTime.now, { milliseconds: GUEST_SHARE_TTL_MS }),
+          DateTime.add(yield* DateTime.now, {
+            minutes: action.durationMinutes ?? DEFAULT_SHARE_DURATION_MINUTES,
+          }),
         ),
       };
       const temp = path.join(dir, `${key}.tmp`);
@@ -185,13 +187,15 @@ const make = Effect.gen(function* () {
 
   const sweep = Effect.gen(function* () {
     if (!(yield* fs.exists(dir))) return;
-    const now = yield* Clock.currentTimeMillis;
     for (const name of yield* fs.readDirectory(dir)) {
-      if (!/^[a-f0-9]{64}\.(snapshot|tmp)$/.test(name)) continue;
-      const file = path.join(dir, name);
-      const { mtime } = yield* fs.stat(file);
-      if (Option.exists(mtime, (time) => now - time.getTime() >= GUEST_SHARE_TTL_MS)) {
-        yield* fs.remove(file, { force: true });
+      const match = /^([a-f0-9]{64})\.(snapshot|tmp)$/.exec(name);
+      if (!match) continue;
+      if (match[2] === "snapshot") {
+        // The header carries the individual deadline and removes expired snapshots.
+        yield* header(match[1]!).pipe(Effect.ignore);
+      } else {
+        // The sweep holds the same lock as publish, so a temporary file was left by a crash.
+        yield* fs.remove(path.join(dir, name), { force: true }).pipe(Effect.ignore);
       }
     }
   }).pipe(lock.withPermits(1), Effect.ignore);

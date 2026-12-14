@@ -10,6 +10,7 @@ const { Slot, sharing, created } = vi.hoisted(() => ({
     share: undefined as ThreadGuestShare | null | undefined,
     updatedAt: "1970-01-01T00:00:00.000Z",
     command: vi.fn(),
+    supportsDuration: true,
   },
   sharing: { messages: [] as Array<{ status: "pending" | "dismissed" }> },
 }));
@@ -17,6 +18,7 @@ const { Slot, sharing, created } = vi.hoisted(() => ({
 vi.mock("react-native", () => ({
   Platform: { OS: "ios" },
   ScrollView: Slot,
+  TextInput: () => null,
   View: Slot,
   Share: {},
 }));
@@ -34,7 +36,10 @@ vi.mock("@effect/atom-react", () => ({
         : atom.value,
 }));
 vi.mock("../../state/server", () => ({
-  serverEnvironment: { createGuestShare: { permissionAtom: () => ({ value: true }) } },
+  serverEnvironment: {
+    canSetShareDurationAtom: () => ({ value: created.supportsDuration }),
+    createGuestShare: { permissionAtom: () => ({ value: true }) },
+  },
   environmentServerConfigsAtom: {},
 }));
 vi.mock("../../state/threads", () => ({
@@ -55,6 +60,7 @@ vi.mock("./ThreadGuestShareBar", () => ({
           messages: sharing.messages,
         },
 }));
+vi.mock("../../components/ui/SegmentedControl", () => ({ SegmentedControl: () => null }));
 vi.mock("../../components/ui/AppText", () => ({ AppText: Slot }));
 vi.mock("../../components/ui/Button", () => ({
   Button: ({
@@ -81,9 +87,15 @@ vi.mock("../../lib/copyTextWithHaptic", () => ({ tryCopyTextWithHaptic: () => tr
 
 import { ThreadGuestShareSheet } from "./ThreadGuestShareSheet";
 
-it.each(["expired", "stopped", "redeemed"] as const)(
-  "hides a created link after it is %s, while keeping it through projection catch-up",
-  async (change) => {
+it.each([
+  ["expired", true],
+  ["expired", false],
+  ["stopped", true],
+  ["redeemed", true],
+] as const)(
+  "hides a created link after it is %s, while keeping it through projection catch-up (custom durations %s)",
+  async (change, supportsDuration) => {
+    created.supportsDuration = supportsDuration;
     created.share = undefined;
     created.updatedAt = "1970-01-01T00:00:00.000Z";
     sharing.messages = [];
@@ -115,7 +127,14 @@ it.each(["expired", "stopped", "redeemed"] as const)(
       );
     try {
       await act(renderSheet);
+      expect(container.textContent?.includes("Expires in")).toBe(supportsDuration);
       await act(async () => container.querySelector("button")!.click());
+      expect(created.command).toHaveBeenLastCalledWith({
+        environmentId: "test",
+        input: supportsDuration
+          ? { threadId: "thread", durationMinutes: 7 * 24 * 60 }
+          : { threadId: "thread" },
+      });
       expect(container.textContent).toContain(url);
       created.share = share;
       created.updatedAt = share.createdAt;

@@ -1388,6 +1388,12 @@ export function createServerEnvironmentAtoms<R, E>(
     label: "environment-data:server:guest-share:manage-live",
     tag: WS_METHODS.liveShare,
   });
+  const canSetShareDurationAtom = Atom.family((environmentId: EnvironmentId) =>
+    Atom.make(
+      (get) =>
+        get(configValueAtom(environmentId))?.environment.capabilities.shareLinkDurations === true,
+    ).pipe(Atom.withLabel(`environment-data:server:can-set-share-duration:${environmentId}`)),
+  );
   const canShareLiveAtom = Atom.family((environmentId: EnvironmentId) =>
     Atom.make(
       (get) =>
@@ -2652,6 +2658,7 @@ export function createServerEnvironmentAtoms<R, E>(
     }),
     manageLiveShare,
     canShareLiveAtom,
+    canSetShareDurationAtom,
     createGuestShare: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:guest-share:create",
       tag: WS_METHODS.guestShareCreate,

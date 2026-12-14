@@ -296,9 +296,7 @@ function GuestSession({
   useEffect(() => writeAwaitingRowIds(stream.awaitingRowIds), [stream.awaitingRowIds]);
   const [closed, setClosed] = useState<"offline" | "rejected" | null>(null);
   const [reconnecting, setReconnecting] = useState(false);
-  const expired = useDeadlinePassed(
-    stream.view?.guestName === null ? Date.parse(stream.view.expiresAt) : null,
-  );
+  const expired = useDeadlinePassed(stream.view ? Date.parse(stream.view.expiresAt) : null);
 
   const [historyLoad, setHistoryLoad] = useState<{
     readonly cursor: string;
@@ -640,7 +638,10 @@ function ExpiryLabel({ expiresAt }: { readonly expiresAt: string }) {
   const nowMinute = useNowMinute();
   const m = useMessages();
   return (
-    <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+    <span
+      className="shrink-0 text-xs text-muted-foreground tabular-nums"
+      aria-label={m(msg`Expires ${{ time: new Date(expiresAt).toLocaleString() }}`)}
+    >
       {expired ? m(msg("Expired")) : formatGuestExpiry(expiresAt, Date.parse(`${nowMinute}Z`), m)}
     </span>
   );

@@ -10,8 +10,9 @@ To let several people watch live without sending messages, choose [Share chat �
 - Link the host to [Slop Connect](./remote-access.md) and keep it online while the guest uses the link.
 
 1. Open the thread's menu (or command palette / mobile long-press) and choose **Share with guest**.
-2. Send the copied link to one person (works in one browser and expires after 24 hours).
-3. Guest messages appear at the end of the thread (**Request** in the sidebar). Choose **Send** to run as a normal turn (in the thread's current permission mode—review text and files first) or **Dismiss**.
+2. Set **Expires in** to any duration from one minute to 30 days. The default is **7 days**, starting when you create the link.
+3. Choose **Create link** and send it to one person. Once they join, they’ll need to use the same browser.
+4. Guest messages appear at the end of the thread (**Request** in the sidebar). Choose **Send** to run as a normal turn (in the thread's current permission mode—review text and files first) or **Dismiss**.
 
 Choose **Stop sharing** anytime to revoke immediately. Archiving the thread, creating a new guest invitation, or unlinking Slop Connect also ends the link.
 

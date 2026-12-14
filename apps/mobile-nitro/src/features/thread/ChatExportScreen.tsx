@@ -28,6 +28,7 @@ import { SegmentedControl } from "../../ui/SegmentedControl.tsx";
 import { useTheme } from "../../ui/theme.ts";
 import { alert, copyText, shareFile, shareUrl } from "../../ui/uikit.ts";
 import { ToggleRow } from "../settings/controls.tsx";
+import { useShareDuration } from "./useShareDuration.tsx";
 
 export function ChatExportScreen() {
   const theme = useTheme();
@@ -116,6 +117,7 @@ function LiveLinkControls({ environmentId, threadId }: ScopedThreadRef) {
   const [state, setState] = useState<LiveShareState | null>();
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const duration = useShareDuration(environmentId, busy);
   const expired = useDeadlinePassed(state?.current ? Date.parse(state.current.expiresAt) : null);
   const current = expired ? null : state?.current;
   const url = current?.url;
@@ -150,7 +152,7 @@ function LiveLinkControls({ environmentId, threadId }: ScopedThreadRef) {
     <View key="live" layout={{ gap: 16 }}>
       <View layout={{ gap: 8, padding: 16 }} style={{ background: theme.card, cornerRadius: 16 }}>
         <Text fontSize={16} color={theme.foreground} numberOfLines={0}>
-          {m(msg("Read-only for 24 hours"))}
+          {m(msg("Read-only link"))}
         </Text>
         <Text fontSize={14} color={theme.secondary} numberOfLines={0}>
           {m(
@@ -213,14 +215,20 @@ function LiveLinkControls({ environmentId, threadId }: ScopedThreadRef) {
           </View>
         </View>
       ) : state?.availability === "available" ? (
-        <Button
-          tone="primary"
-          fullWidth
-          icon="link"
-          label={current ? m(msg("Replace link")) : m(msg("Create live link"))}
-          disabled={busy}
-          onPress={() => void update({ _tag: "create", replaces: current?.id ?? null })}
-        />
+        <>
+          {duration.field}
+          <Button
+            tone="primary"
+            fullWidth
+            icon="link"
+            label={current ? m(msg("Replace link")) : m(msg("Create live link"))}
+            disabled={busy || !duration.input}
+            onPress={() => {
+              if (duration.input)
+                void update({ _tag: "create", replaces: current?.id ?? null, ...duration.input });
+            }}
+          />
+        </>
       ) : null}
       {current ? (
         <Button

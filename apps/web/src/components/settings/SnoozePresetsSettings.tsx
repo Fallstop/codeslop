@@ -13,7 +13,7 @@ import {
 } from "@t3tools/client-runtime/state/thread-settled";
 import * as Equal from "effect/Equal";
 import * as Schema from "effect/Schema";
-import { msg, T, useGT, useLocale, useMessages, Var, plural, type Msg } from "gt-react";
+import { msg, T, useGT, useLocale, useMessages, Var, type Msg } from "gt-react";
 import { PlusIcon, XIcon } from "lucide-react";
 
 import { useNowMinute } from "../../hooks/useNowMinute";
@@ -26,15 +26,8 @@ import {
 import { formatShortTimestamp } from "../../timestampFormat";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
-import {
-  NumberField,
-  NumberFieldDecrement,
-  NumberFieldGroup,
-  NumberFieldIncrement,
-  NumberFieldInput,
-} from "../ui/number-field";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
-import { commitNumberFieldOnEnter } from "./commitNumberFieldOnEnter";
+import { DurationFields } from "../DurationFields";
 import { SettingResetButton, SettingsRow } from "./settingsLayout";
 import { useSearchableSetting } from "./settingsSearch";
 import {
@@ -45,17 +38,6 @@ import {
 
 const UNIT_MINUTES = { minutes: 1, hours: 60, days: 24 * 60 } as const;
 type DurationUnit = keyof typeof UNIT_MINUTES;
-const UNIT_LABELS: Record<DurationUnit, (values: { count: number }) => string | Msg> = {
-  minutes: ({ count }: { count: number }) =>
-    msg`${plural({ count }, { one: "minute", other: "minutes" })}`,
-  hours: ({ count }: { count: number }) =>
-    msg`${plural({ count }, { one: "hour", other: "hours" })}`,
-  days: ({ count }: { count: number }) =>
-    msg({
-      context: "after In, as in: In 2 days",
-    })`${plural({ count }, { one: "day", other: "days" })}`,
-};
-
 const WHEN_LABELS: Record<"after" | "today" | "tomorrow", string | Msg> = {
   after: msg({ context: "snooze for a duration, as in: In 2 hours" })`In`,
   today: msg("Today"),
@@ -405,7 +387,7 @@ function SnoozePresetFields(props: {
         </SelectPopup>
       </Select>
       {preset.kind === "after" ? (
-        <DurationFields
+        <SnoozeDurationFields
           minutes={preset.minutes}
           onChange={(minutes) => onChange({ ...preset, minutes })}
         />
@@ -433,9 +415,7 @@ function SnoozePresetFields(props: {
   );
 }
 
-function DurationFields(props: { minutes: number; onChange: (minutes: number) => void }) {
-  const gt = useGT();
-  const m = useMessages();
+function SnoozeDurationFields(props: { minutes: number; onChange: (minutes: number) => void }) {
   // The chosen unit stays put while stepping, so 59 → 60 minutes does not jump to hours.
   const [chosenUnit, setChosenUnit] = useState(() => splitMinutes(props.minutes).unit);
   const unit =
@@ -451,61 +431,24 @@ function DurationFields(props: { minutes: number; onChange: (minutes: number) =>
     setDraft(amount);
   }
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-2">
-      <NumberField
-        size="sm"
-        className="w-32"
-        min={1}
-        max={maxAmount}
-        step={1}
-        value={draft}
-        onValueChange={setDraft}
-        onValueCommitted={(value) => {
-          if (value === null) {
-            setDraft(amount);
-            return;
-          }
-          const next = Math.min(maxAmount, Math.max(1, Math.round(value)));
-          setDraft(next);
-          if (next !== amount) props.onChange(next * UNIT_MINUTES[unit]);
-        }}
-      >
-        <NumberFieldGroup>
-          <NumberFieldDecrement aria-label={gt`Decrease`} />
-          <NumberFieldInput aria-label={gt`Amount`} onKeyDown={commitNumberFieldOnEnter} />
-          <NumberFieldIncrement aria-label={gt`Increase`} />
-        </NumberFieldGroup>
-      </NumberField>
-      <Select
-        value={unit}
-        items={Object.fromEntries(
-          (Object.keys(UNIT_LABELS) as DurationUnit[]).map((value) => [
-            value,
-            m(UNIT_LABELS[value]({ count: amount })),
-          ]),
-        )}
-        onValueChange={(value) => {
-          if (value === "minutes" || value === "hours" || value === "days") {
-            setChosenUnit(value);
-            props.onChange(Math.min(amount * UNIT_MINUTES[value], MAX_SNOOZE_PRESET_MINUTES));
-          }
-        }}
-      >
-        <SelectTrigger
-          size="sm"
-          className="w-28"
-          aria-label={gt({ context: "unit of time" })`Unit`}
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectPopup>
-          {(Object.keys(UNIT_LABELS) as DurationUnit[]).map((value) => (
-            <SelectItem hideIndicator key={value} value={value}>
-              {m(UNIT_LABELS[value]({ count: amount }))}
-            </SelectItem>
-          ))}
-        </SelectPopup>
-      </Select>
-    </div>
+    <DurationFields
+      amount={draft}
+      maxAmount={maxAmount}
+      unit={unit}
+      onAmountChange={setDraft}
+      onAmountCommitted={(value) => {
+        if (value === null) {
+          setDraft(amount);
+          return;
+        }
+        const next = Math.min(maxAmount, Math.max(1, Math.round(value)));
+        setDraft(next);
+        if (next !== amount) props.onChange(next * UNIT_MINUTES[unit]);
+      }}
+      onUnitChange={(value) => {
+        setChosenUnit(value);
+        props.onChange(Math.min(amount * UNIT_MINUTES[value], MAX_SNOOZE_PRESET_MINUTES));
+      }}
+    />
   );
 }

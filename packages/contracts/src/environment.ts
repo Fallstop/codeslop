@@ -193,6 +193,7 @@ export const ExecutionEnvironmentCapabilities = Schema.Struct({
   desktopAppUpdate: Schema.optionalKey(Schema.Boolean),
   chatExport: Schema.optionalKey(Schema.Boolean),
   liveChatSharing: Schema.optionalKey(Schema.Boolean),
+  shareLinkDurations: Schema.optionalKey(Schema.Boolean),
   /** Clients offer "Hand off to" only between servers that both advertise it. */
   threadMachineHandoff: Schema.optionalKey(Schema.Boolean),
   /** The desktop app switches update tracks when a server update request names one. */

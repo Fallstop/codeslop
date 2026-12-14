@@ -1,7 +1,15 @@
 import * as Schema from "effect/Schema";
 import { describe, expect, it } from "vite-plus/test";
 
-import { GuestRedeemRequest } from "./guestShare.ts";
+import { GuestRedeemRequest, ShareDurationMinutes } from "./guestShare.ts";
+
+it("accepts only whole link durations between a minute and 30 days", () => {
+  const valid = Schema.is(ShareDurationMinutes);
+  for (const value of [1, 90, 7 * 24 * 60, 30 * 24 * 60]) expect(valid(value)).toBe(true);
+  for (const value of [-1, 0, 1.5, 30 * 24 * 60 + 1, Infinity, "60", null]) {
+    expect(valid(value)).toBe(false);
+  }
+});
 
 const isRedeem = Schema.is(GuestRedeemRequest);
 

@@ -1,6 +1,7 @@
 import * as Schema from "effect/Schema";
 
 import { IsoDateTime, NonNegativeInt, ThreadId } from "./baseSchemas.ts";
+import { ShareDurationMinutes } from "./guestShare.ts";
 
 export const ChatExportFormat = Schema.Literals(["prompts", "markdown", "html"]);
 export type ChatExportFormat = typeof ChatExportFormat.Type;
@@ -38,6 +39,7 @@ export const ChatShareInput = Schema.Struct({
       includeSubagents: Schema.Boolean,
       includeMedia: Schema.Boolean,
       replaces: Schema.NullOr(ShareId),
+      durationMinutes: Schema.optionalKey(ShareDurationMinutes),
     }),
     Schema.TaggedStruct("revoke", { id: ShareId }),
   ]),

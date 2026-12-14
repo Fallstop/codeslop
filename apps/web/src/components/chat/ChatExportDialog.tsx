@@ -16,7 +16,7 @@ import { Link } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
 import {
   CheckIcon,
-  Clock3Icon,
+  RadioTowerIcon,
   CopyIcon,
   DownloadIcon,
   EyeIcon,
@@ -51,6 +51,7 @@ import {
 import { Input } from "../ui/input";
 import { Spinner } from "../ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "../ui/toggle-group";
+import { useShareDuration } from "./useShareDuration";
 import { chatExportDialog } from "./chatExportDialogState";
 
 export function ChatExportDialogHost() {
@@ -185,6 +186,7 @@ function ShareLink({
   );
   const [state, setState] = useState<ChatShareState | LiveShareState | null>(null);
   const [busy, setBusy] = useState(false);
+  const duration = useShareDuration(threadRef.environmentId, busy);
   const [error, setError] = useState<string | null>(null);
   const expired = useDeadlinePassed(state?.current ? Date.parse(state.current.expiresAt) : null);
   const current = expired ? null : state?.current;
@@ -217,15 +219,18 @@ function ShareLink({
   const available = state?.availability === "available";
   const changed =
     current && "digest" in current && snapshot?.digest && current.digest !== snapshot.digest;
+  const canReplace = available && (live || snapshot.digest) && (changed || !current?.url);
   const publish = () => {
+    if (!duration.input) return;
     if (live) {
       const replaces = current && !("digest" in current) ? current.id : null;
-      void run({ kind: "live", action: { _tag: "create", replaces } });
+      void run({ kind: "live", action: { _tag: "create", replaces, ...duration.input } });
     } else if (snapshot.digest) {
       void run({
         kind: "snapshot",
         action: {
           _tag: "publish",
+          ...duration.input,
           digest: snapshot.digest,
           includeMedia: snapshot.options.includeMedia,
           includeSubagents: snapshot.options.includeSubagents,
@@ -243,6 +248,7 @@ function ShareLink({
   return (
     <div className="space-y-2 text-xs text-muted-foreground">
       {!state && !error ? <Spinner size="sm" /> : null}
+      {available && (!current || canReplace) ? duration.field : null}
       {current ? (
         <>
           {current.url ? (
@@ -262,8 +268,13 @@ function ShareLink({
                 ? gt`The link shows an earlier snapshot.`
                 : gt`Expires ${{ time: new Date(current.expiresAt).toLocaleString() }}`}
             </span>
-            {available && (live || snapshot.digest) && (changed || !current.url) ? (
-              <Button variant="outline" size="sm" disabled={busy} onClick={publish}>
+            {canReplace ? (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={busy || !duration.input}
+                onClick={publish}
+              >
                 <T>Replace link</T>
               </Button>
             ) : null}
@@ -278,10 +289,14 @@ function ShareLink({
             {live ? (
               <T>You can revoke the link here at any time.</T>
             ) : (
-              <T>Anyone with the link can view this copy for 24 hours while this host is online.</T>
+              <T>Anyone with the link can view this copy while this host is online.</T>
             )}
           </p>
-          <Button size="sm" disabled={busy || (!live && !snapshot.digest)} onClick={publish}>
+          <Button
+            size="sm"
+            disabled={busy || !duration.input || (!live && !snapshot.digest)}
+            onClick={publish}
+          >
             {busy ? <Spinner /> : <LinkIcon />}
             {live ? gt`Create live link` : gt`Create link`}
           </Button>
@@ -352,8 +367,8 @@ function LiveSharePanel({
             </div>
           </div>
           <div className="flex items-center gap-3 px-4 py-3 text-xs text-muted-foreground">
-            <Clock3Icon className="size-4 shrink-0" aria-hidden />
-            <T>The link lasts 24 hours and works while this host is online.</T>
+            <RadioTowerIcon className="size-4 shrink-0" aria-hidden />
+            <T>The link works while this host is online.</T>
           </div>
         </div>
         <ShareLink

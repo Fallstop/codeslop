@@ -2,7 +2,7 @@ import {
   type ChatAttachment,
   ChatAttachmentId,
   CommandId,
-  GUEST_SHARE_TTL_MS,
+  DEFAULT_SHARE_DURATION_MINUTES,
   GuestMessageId,
   GuestShareCreateError,
   type GuestShareCreateInput,
@@ -168,7 +168,7 @@ export class GuestShareService extends Context.Service<
     readonly redeem: (
       request: GuestRedeemRequest,
     ) => Effect.Effect<
-      { readonly token: string; readonly shareId: GuestShareId },
+      { readonly token: string; readonly shareId: GuestShareId; readonly expiresAt: string },
       GuestShareAccessError
     >;
     /** Succeeds while the session can still open its share. */
@@ -400,13 +400,16 @@ const make = Effect.gen(function* () {
     return { thread, share, readOnly };
   });
 
-  const newLink = Effect.fn("GuestShareService.newLink")(function* (host: string) {
+  const newLink = Effect.fn("GuestShareService.newLink")(function* (
+    host: string,
+    durationMinutes = DEFAULT_SHARE_DURATION_MINUTES,
+  ) {
     const now = yield* DateTime.now;
     return {
       id: GuestShareId.make(base64UrlEncode(yield* random.randomBytes(SHARE_ID_BYTES))),
       host,
       createdAt: DateTime.formatIso(now),
-      expiresAt: DateTime.formatIso(DateTime.add(now, { milliseconds: GUEST_SHARE_TTL_MS })),
+      expiresAt: DateTime.formatIso(DateTime.add(now, { minutes: durationMinutes })),
     };
   });
 
@@ -440,7 +443,8 @@ const make = Effect.gen(function* () {
         });
       }
       const replaces = action._tag === "revoke" ? action.id : action.replaces;
-      current = action._tag === "create" && host ? yield* newLink(host) : null;
+      current =
+        action._tag === "create" && host ? yield* newLink(host, action.durationMinutes) : null;
       yield* orchestrator
         .dispatch({
           type: "thread.guest-share.set-live",
@@ -469,7 +473,7 @@ const make = Effect.gen(function* () {
     if (host === null) {
       return yield* new GuestShareCreateError({ reason: "connect_unavailable" });
     }
-    const { id: shareId, expiresAt } = yield* newLink(host);
+    const { id: shareId, expiresAt } = yield* newLink(host, input.durationMinutes);
     yield* orchestrator
       .dispatch({
         type: "thread.guest-share.open",
@@ -498,7 +502,7 @@ const make = Effect.gen(function* () {
     if ("readOnly" in request) {
       const { thread, share } = yield* authorize(request.credential, "view");
       const token = yield* signSession({ kind: "viewer", threadId: thread.id, shareId: share.id });
-      return { token, shareId: share.id };
+      return { token, shareId: share.id, expiresAt: share.expiresAt };
     }
     const { thread, share } = yield* authorize(request.credential, "invite");
     yield* dispatchGuestCommand({
@@ -511,7 +515,7 @@ const make = Effect.gen(function* () {
     // Guests have no client connection, so their events carry no surface.
     yield* analytics.record("feature.used", { feature: "guest_share.join" });
     const token = yield* signSession({ kind: "session", threadId: thread.id, shareId: share.id });
-    return { token, shareId: share.id };
+    return { token, shareId: share.id, expiresAt: share.expiresAt };
   });
 
   const check = Effect.fn("GuestShareService.check")(function* (

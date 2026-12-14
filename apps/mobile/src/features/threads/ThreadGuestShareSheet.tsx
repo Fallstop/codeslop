@@ -26,6 +26,7 @@ import { serverEnvironment } from "../../state/server";
 import { environmentThreadDetails } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useThreadGuestShare } from "./ThreadGuestShareBar";
+import { useShareDuration } from "./useShareDuration";
 
 const TITLE = msg("Share with guest");
 const COPY_FEEDBACK_DURATION_MS = 1200;
@@ -78,17 +79,22 @@ export function ThreadGuestShareSheet({ route }: StaticScreenProps<GuestShareTar
   );
   const copied = copiedAtMs !== null && !copyFeedbackEnded;
   const creating = state.status === "creating";
+  const duration = useShareDuration(environmentId, creating);
   const close = () => navigation.goBack();
   // The link is shown only once, so any dismiss mid-request (swipe, header, Android back) would lose it.
   usePreventRemove(creating, () => {});
 
   const create = async () => {
+    if (!duration.input) return;
     if (hasPendingMessages) {
       Dialog.alert(gt`Guest messages are waiting`, m(PENDING_MESSAGES_NOTICE));
       return;
     }
     setState({ status: "creating" });
-    const result = await createGuestShare({ environmentId, input: { threadId } });
+    const result = await createGuestShare({
+      environmentId,
+      input: { threadId, ...duration.input },
+    });
     if (result._tag === "Success") {
       setState({ status: "created", url: result.value.url, share: result.value.share });
       return;
@@ -137,6 +143,8 @@ export function ThreadGuestShareSheet({ route }: StaticScreenProps<GuestShareTar
   const content = (
     <ScrollView
       nestedScrollEnabled
+      keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets
       className="flex-1"
       contentInsetAdjustmentBehavior={Platform.OS === "ios" ? "automatic" : "never"}
       contentContainerClassName="gap-5 px-5 pt-4"
@@ -151,7 +159,7 @@ export function ThreadGuestShareSheet({ route }: StaticScreenProps<GuestShareTar
               </Text>
             </View>
             <Text className="px-1 text-xs text-foreground-muted">
-              <T>Send it to one person. It works once and expires in 24 hours.</T>
+              {gt`Expires ${{ time: new Date(createdLink.share.expiresAt).toLocaleString() }}`}
             </Text>
           </View>
           <View className="flex-row gap-3">
@@ -206,7 +214,7 @@ export function ThreadGuestShareSheet({ route }: StaticScreenProps<GuestShareTar
               </Text>
             ) : (
               <Text className="text-sm text-foreground">
-                <T>The link works once and expires in 24 hours.</T>
+                <T>Only one browser can use this link.</T>
               </Text>
             )}
             {hasPendingMessages ? (
@@ -218,6 +226,7 @@ export function ThreadGuestShareSheet({ route }: StaticScreenProps<GuestShareTar
               </Text>
             ) : null}
           </View>
+          {duration.field}
           <Button
             label={
               creating
@@ -230,8 +239,9 @@ export function ThreadGuestShareSheet({ route }: StaticScreenProps<GuestShareTar
             }
             tone="primary"
             fullWidth
+            size="large"
             loading={creating}
-            disabled={!canCreate || !threadLoaded || hasPendingMessages}
+            disabled={!canCreate || !threadLoaded || hasPendingMessages || !duration.input}
             onPress={() => void create()}
           />
         </>

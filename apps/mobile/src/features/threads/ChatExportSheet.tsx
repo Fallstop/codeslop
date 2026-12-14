@@ -33,6 +33,7 @@ import { orchestrationEnvironment } from "../../state/orchestration";
 import { serverEnvironment } from "../../state/server";
 import { environmentThreadDetails } from "../../state/threads";
 import { useEnvironmentScope } from "../../state/session";
+import { useShareDuration } from "./useShareDuration";
 
 export function ChatExportSheet({ route }: StaticScreenProps<ScopedThreadRef>) {
   const gt = useGT();
@@ -52,6 +53,8 @@ export function ChatExportSheet({ route }: StaticScreenProps<ScopedThreadRef>) {
   const content = (
     <ScrollView
       nestedScrollEnabled
+      keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets
       className="flex-1"
       contentInsetAdjustmentBehavior={Platform.OS === "ios" ? "automatic" : "never"}
       contentContainerClassName="gap-4 px-5 pt-4"
@@ -158,6 +161,7 @@ function LiveLinkControls({ environmentId, threadId }: ScopedThreadRef) {
   const [state, setState] = useState<LiveShareState | null>();
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const duration = useShareDuration(environmentId, busy);
   const expired = useDeadlinePassed(state?.current ? Date.parse(state.current.expiresAt) : null);
   const current = expired ? null : state?.current;
   const url = current?.url;
@@ -191,7 +195,7 @@ function LiveLinkControls({ environmentId, threadId }: ScopedThreadRef) {
   return (
     <>
       <View className="gap-2 rounded-2xl border border-input-border bg-input px-4 py-3">
-        <Text className="text-base font-semibold text-foreground">{gt`Read-only for 24 hours`}</Text>
+        <Text className="text-base font-semibold text-foreground">{gt`Read-only link`}</Text>
         <Text className="text-sm leading-normal text-foreground-secondary">{gt`Viewers see past and future messages, attachments, agent reasoning, subagent activity, and command output.`}</Text>
         <Text className="text-sm leading-normal text-foreground-secondary">{gt`Keep this host online. You can revoke the link here at any time.`}</Text>
       </View>
@@ -250,15 +254,21 @@ function LiveLinkControls({ environmentId, threadId }: ScopedThreadRef) {
           </View>
         </View>
       ) : state?.availability === "available" ? (
-        <Button
-          size="large"
-          tone="primary"
-          fullWidth
-          icon="link"
-          label={current ? gt`Replace link` : gt`Create live link`}
-          disabled={busy}
-          onPress={() => void update({ _tag: "create", replaces: current?.id ?? null })}
-        />
+        <>
+          {duration.field}
+          <Button
+            size="large"
+            tone="primary"
+            fullWidth
+            icon="link"
+            label={current ? gt`Replace link` : gt`Create live link`}
+            disabled={busy || !duration.input}
+            onPress={() => {
+              if (duration.input)
+                void update({ _tag: "create", replaces: current?.id ?? null, ...duration.input });
+            }}
+          />
+        </>
       ) : null}
       {current ? (
         <Button

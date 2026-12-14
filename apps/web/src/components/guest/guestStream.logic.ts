@@ -217,6 +217,13 @@ export function formatGuestExpiry(
   const remainingMs = Date.parse(expiresAt) - nowMs;
   if (remainingMs <= 0) return resolve(msg("Expired"));
   const minutes = Math.max(1, Math.floor(remainingMs / 60_000));
+  if (minutes >= 24 * 60) {
+    const days = Math.floor(minutes / (24 * 60));
+    const hours = Math.floor(minutes / 60) % 24;
+    return hours === 0
+      ? resolve(msg`${{ days }}d left`)
+      : resolve(msg`${{ days }}d ${{ hours }}h left`);
+  }
   return minutes >= 60
     ? resolve(msg`${{ hours: Math.floor(minutes / 60) }}h left`)
     : resolve(msg`${{ minutes }}m left`);

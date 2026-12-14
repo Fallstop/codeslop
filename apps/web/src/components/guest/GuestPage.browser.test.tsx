@@ -113,7 +113,7 @@ const view: GuestShareView = {
   shareId: GuestShareId.make(SHARE_ID),
   title: "Fix login",
   guestName: "Sam",
-  expiresAt: "2026-10-24T10:00:00.000Z",
+  expiresAt: "2099-10-24T10:00:00.000Z",
   messages: [],
   model: { driver: ProviderDriverKind.make("codex"), name: "GPT-5.4", shortName: "5.4" },
 };
@@ -223,6 +223,23 @@ describe("GuestPage", () => {
     await expect.element(screen.getByLabelText("Model: GPT-5.4")).toBeVisible();
   });
 
+  it("tells a guest when time ran out even if the stream has also ended", async () => {
+    using _page = visit(`/guest?share=${SHARE_ID}`);
+    using _session = vi
+      .spyOn(window, "fetch")
+      .mockImplementation(async () => new Response(null, { status: 204 }));
+    using _stream = vi
+      .spyOn(window, "EventSource")
+      .mockImplementation(
+        fakeEventSource([
+          { type: "view", view: { ...view, expiresAt: "1970-01-01T00:01:00.000Z" } },
+          { type: "ended" },
+        ]) as never,
+      );
+    await using screen = await render(<GuestPage />);
+    await expect.element(screen.getByText("This link has expired")).toBeVisible();
+  });
+
   it("lets a viewer retry a host outage, then removes the read-only timeline on revocation", async () => {
     using _page = visit(`/guest?share=${SHARE_ID}`);
     let online = false;
@@ -234,7 +251,7 @@ describe("GuestPage", () => {
       event.type === "view"
         ? {
             type: "view",
-            view: { ...view, guestName: null, expiresAt: "2099-10-24T10:00:00.000Z" },
+            view: { ...view, guestName: null },
           }
         : event,
     );

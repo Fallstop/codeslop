@@ -6,8 +6,8 @@ import {
   ChatAttachmentId,
   CommandId,
   EventId,
-  GUEST_SHARE_TTL_MS,
   GUEST_MEDIA_ROUTE,
+  GUEST_ROUTE_PREFIX,
   guestSessionCookieName,
   type GuestStreamEvent,
   MessageId,
@@ -177,7 +177,7 @@ const layerTest = Layer.merge(GuestShareService.layer, layerSnapshots).pipe(
 
 const threadId = ThreadId.make("thread:guest-share-service");
 
-const shareThreadFor = Effect.fn(function* (threadId: ThreadId) {
+const shareThreadFor = Effect.fn(function* (threadId: ThreadId, durationMinutes?: number) {
   yield* Ref.set(hostname, "env.t3.test");
   const orchestrator = yield* Orchestrator.OrchestratorV2;
   yield* orchestrator.dispatch({
@@ -195,16 +195,20 @@ const shareThreadFor = Effect.fn(function* (threadId: ThreadId) {
     creationSource: "web",
   });
   const guestShares = yield* GuestShareService.GuestShareService;
-  const { url } = yield* guestShares.create({ threadId });
+  const { url, share } = yield* guestShares.create({
+    threadId,
+    ...(durationMinutes === undefined ? {} : { durationMinutes }),
+  });
   assert.isTrue(url.startsWith("https://env.t3.test/guest#"));
   const credential = url.slice(url.indexOf("#") + 1);
-  return { orchestrator, guestShares, credential };
+  return { orchestrator, guestShares, credential, share };
 });
 const shareThread = shareThreadFor(threadId);
 
 it.effect("spends an invite once and ends the guest stream when the owner stops sharing", () =>
   Effect.gen(function* () {
-    const { orchestrator, guestShares, credential } = yield* shareThread;
+    const { orchestrator, guestShares, credential, share } = yield* shareThread;
+    assert.equal(Date.parse(share.expiresAt) - Date.parse(share.createdAt), 7 * 86_400_000);
     const { token: session } = yield* guestShares.redeem({ credential, name: "Sam" });
     const again = yield* Effect.exit(guestShares.redeem({ credential, name: "Eve" }));
     assert.isTrue(Exit.isFailure(again));
@@ -356,14 +360,17 @@ it.effect("refuses new links and every guest request while the beta is off", () 
   }).pipe(Effect.provide(layerTest)),
 );
 
-it.effect("ends an open guest stream when the link expires", () =>
+it.effect("ends an open guest stream at the chosen deadline even after a late join", () =>
   Effect.gen(function* () {
-    const { guestShares, credential } = yield* shareThread;
+    const { guestShares, credential } = yield* shareThreadFor(threadId, 2);
+    yield* TestClock.adjust("1 minute");
     const { token: session } = yield* guestShares.redeem({ credential, name: "Sam" });
     const collecting = yield* Stream.runCollect(yield* guestShares.stream(session)).pipe(
       Effect.forkChild,
     );
-    yield* TestClock.adjust("25 hours");
+    yield* TestClock.adjust(59_999);
+    assert.isUndefined(collecting.pollUnsafe());
+    yield* TestClock.adjust(1);
     const received = Array.from(yield* Fiber.join(collecting));
     assert.equal(received.at(-1)?.type, "ended");
   }).pipe(Effect.provide(layerTest)),
@@ -694,7 +701,7 @@ it.effect.each(["thread.guest-share.close", "thread.archive"] as const)(
 
 it.effect("ends a running command's output when the link expires, before the next recheck", () =>
   Effect.gen(function* () {
-    const { guestShares, credential } = yield* shareThread;
+    const { guestShares, credential } = yield* shareThreadFor(threadId, 1);
     const { token: session } = yield* guestShares.redeem({ credential, name: "Sam" });
     const command = yield* writeItem("item:running", {
       type: "command_execution",
@@ -711,7 +718,7 @@ it.effect("ends a running command's output when the link expires, before the nex
       Effect.forkChild,
     );
     yield* Deferred.await(opened);
-    yield* TestClock.adjust(GUEST_SHARE_TTL_MS - 10_000 - 1);
+    yield* TestClock.adjust(60_000 - 10_000 - 1);
     assert.isUndefined(collecting.pollUnsafe());
     yield* TestClock.adjust(2);
     assert.isDefined(collecting.pollUnsafe());
@@ -836,9 +843,10 @@ it.effect(
     Effect.gen(function* () {
       const { guestShares } = yield* shareThread;
       const first = yield* openLiveShare;
+      assert.equal(Date.parse(first.expiresAt) - (yield* Clock.currentTimeMillis), 7 * 86_400_000);
       const { current } = yield* guestShares.manageLive({
         threadId,
-        action: { _tag: "create", replaces: first.shareId },
+        action: { _tag: "create", replaces: first.shareId, durationMinutes: 75 },
       });
       assert.equal((yield* Effect.flip(guestShares.check(first.token))).reason, "inactive");
       const stale = guestShares.manageLive({
@@ -846,7 +854,7 @@ it.effect(
         action: { _tag: "revoke", id: first.shareId },
       });
       assert.equal((yield* Effect.flip(stale)).reason, "changed");
-      yield* TestClock.adjust("23 hours");
+      yield* TestClock.adjust("74 minutes");
       const request = {
         credential: new URL(current!.url!).hash.slice("#view=".length),
         readOnly: true,
@@ -855,7 +863,7 @@ it.effect(
       const collecting = yield* Stream.runCollect(yield* guestShares.stream(late.token)).pipe(
         Effect.forkChild,
       );
-      yield* TestClock.adjust("1 hour");
+      yield* TestClock.adjust("1 minute");
       assert.equal(Array.from(yield* Fiber.join(collecting)).at(-1)?.type, "ended");
       assert.equal((yield* Effect.flip(guestShares.check(late.token))).reason, "inactive");
       assert.equal((yield* Effect.flip(guestShares.redeem(request))).reason, "inactive");
@@ -1541,6 +1549,7 @@ it.effect("a read-only copy freezes the reviewed bytes and never grants guest ac
     assert.notInclude(html, "secret-output");
     const action = { _tag: "publish", ...options, digest, replaces: null } as const;
     const link = (yield* snapshots.manage({ threadId, action })).current!;
+    assert.equal(Date.parse(link.expiresAt) - (yield* Clock.currentTimeMillis), 7 * 86_400_000);
     const token = new URL(link.url!).hash.slice(1);
     const { handler, dispose } = HttpRouter.toWebHandler(
       Layer.mergeAll(
@@ -1588,7 +1597,10 @@ it.effect("a read-only copy freezes the reviewed bytes and never grants guest ac
     const nextToken = new URL(next.url!).hash.slice(1);
     yield* snapshots.manage({ threadId, action: { _tag: "revoke", id: next.id } });
     assert.equal((yield* fetchPage(nextToken)).status, 404);
-    const final = (yield* snapshots.manage({ threadId, action })).current!;
+    const final = (yield* snapshots.manage({
+      threadId,
+      action: { ...action, durationMinutes: 10 * 24 * 60 },
+    })).current!;
     const finalToken = new URL(final.url!).hash.slice(1);
     const orchestrator = yield* Orchestrator.OrchestratorV2;
     yield* orchestrator.dispatch({
@@ -1608,7 +1620,10 @@ it.effect("a read-only copy freezes the reviewed bytes and never grants guest ac
     yield* settings.updateSettings({ guestSharingEnabled: false });
     assert.isTrue(Exit.isFailure(yield* Effect.exit(snapshots.read(finalToken))));
     yield* settings.updateSettings({ guestSharingEnabled: true });
-    yield* TestClock.adjust(GUEST_SHARE_TTL_MS);
+    yield* TestClock.adjust(10 * 86_400_000 - 1);
+    assert.equal(new TextDecoder().decode(yield* snapshots.read(finalToken)), html);
+    yield* TestClock.adjust(1);
+    assert.isNull((yield* snapshots.manage({ threadId, action: { _tag: "status" } })).current);
     assert.isTrue(Exit.isFailure(yield* Effect.exit(snapshots.read(finalToken))));
   }).pipe(Effect.provide(layerTest)),
 );
@@ -1639,6 +1654,57 @@ const createProject = Effect.fn(function* (workspaceRoot: string) {
   });
 });
 
+const guestHttpHandler = Effect.gen(function* () {
+  const guestShares = yield* GuestShareService.GuestShareService;
+  const { handler, dispose } = HttpRouter.toWebHandler(
+    GuestHttp.layer.pipe(
+      Layer.provideMerge(
+        Layer.mergeAll(
+          Layer.succeed(GuestShareService.GuestShareService, guestShares),
+          Layer.succeed(Clock.Clock, yield* Clock.Clock),
+          NodeHttpPlatform.layer,
+          NodeServices.layer,
+          NodeCrypto.layerDigest,
+        ),
+      ),
+    ),
+    { disableLogger: true },
+  );
+  yield* Effect.addFinalizer(() => Effect.promise(dispose));
+
+  return handler;
+});
+
+it.effect("a late join sets the cookie to the original guest or viewer deadline", () =>
+  Effect.gen(function* () {
+    const invite = yield* shareThreadFor(threadId, 90);
+    const viewer = yield* openLiveShare;
+    yield* TestClock.adjust("1 hour");
+    const handler = yield* guestHttpHandler;
+    for (const [body, expiresAt] of [
+      [{ credential: invite.credential, name: "Sam" }, invite.share.expiresAt],
+      [{ credential: viewer.credential, readOnly: true }, viewer.expiresAt],
+    ] as const) {
+      const response = yield* Effect.promise(() =>
+        handler(
+          new Request(`https://env.t3.test${GUEST_ROUTE_PREFIX}/redeem`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(body),
+          }),
+        ),
+      );
+      assert.equal(response.status, 204);
+      const cookie = response.headers.get("set-cookie")!;
+      assert.include(
+        cookie,
+        `Expires=${DateTime.toDate(DateTime.makeUnsafe(expiresAt)).toUTCString()}`,
+      );
+      assert.notInclude(cookie, "Max-Age=");
+    }
+  }).pipe(Effect.provide(layerTest)),
+);
+
 it.effect("live media supports seeking in embedded files only while access is active", () =>
   Effect.gen(function* () {
     const { guestShares } = yield* shareThread;
@@ -1657,21 +1723,7 @@ it.effect("live media supports seeking in embedded files only while access is ac
       streaming: false,
     });
     const viewer = yield* openLiveShare;
-    const { handler, dispose } = HttpRouter.toWebHandler(
-      GuestHttp.layer.pipe(
-        Layer.provideMerge(
-          Layer.mergeAll(
-            Layer.succeed(GuestShareService.GuestShareService, guestShares),
-            Layer.succeed(Clock.Clock, yield* Clock.Clock),
-            NodeHttpPlatform.layer,
-            NodeServices.layer,
-            NodeCrypto.layerDigest,
-          ),
-        ),
-      ),
-      { disableLogger: true },
-    );
-    yield* Effect.addFinalizer(() => Effect.promise(dispose));
+    const handler = yield* guestHttpHandler;
     const media = (path: string) =>
       Effect.promise(() =>
         handler(

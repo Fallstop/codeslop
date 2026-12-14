@@ -40,6 +40,7 @@ import { type ChatFileAttachment, isImageAttachment } from "../../types";
 import { buildExpandedImagePreview, type ExpandedImagePreview } from "./ExpandedImagePreview";
 import { GuestMessageAttachments } from "./GuestMessageAttachments";
 import { GuestMessageName, guestBubbleClassName } from "./guestMessageStyle";
+import { useShareDuration } from "./useShareDuration";
 import { guestShareDialog } from "./guestShareDialogState";
 
 function useThreadGuestShare(threadRef: ScopedThreadRef | null): ThreadGuestShare | null {
@@ -60,7 +61,7 @@ export function GuestShareDialogHost() {
 type CreateState =
   | { readonly status: "idle" }
   | { readonly status: "creating" }
-  | { readonly status: "created"; readonly url: string }
+  | { readonly status: "created"; readonly url: string; readonly expiresAt: string }
   | { readonly status: "failed"; readonly message: string };
 
 function GuestShareDialog({
@@ -72,6 +73,7 @@ function GuestShareDialog({
 }) {
   const gt = useGT();
   const activeShare = useThreadGuestShare(threadRef);
+  const activeExpired = useDeadlinePassed(activeShare ? Date.parse(activeShare.expiresAt) : null);
   const canCreate = useAtomValue(
     serverEnvironment.createGuestShare.permissionAtom(threadRef.environmentId),
   );
@@ -87,14 +89,25 @@ function GuestShareDialog({
   });
   const [state, setState] = useState<CreateState>({ status: "idle" });
 
+  const expired = useDeadlinePassed(
+    state.status === "created" ? Date.parse(state.expiresAt) : null,
+  );
+  const createdLink = state.status === "created" && !expired ? state : null;
+
+  const duration = useShareDuration(threadRef.environmentId, state.status === "creating");
   const create = async () => {
+    if (!duration.input) return;
     setState({ status: "creating" });
     const result = await createGuestShare({
       environmentId: threadRef.environmentId,
-      input: { threadId: threadRef.threadId },
+      input: { threadId: threadRef.threadId, ...duration.input },
     });
     if (result._tag === "Success") {
-      setState({ status: "created", url: result.value.url });
+      setState({
+        status: "created",
+        url: result.value.url,
+        expiresAt: result.value.share.expiresAt,
+      });
       return;
     }
     if (isAtomCommandInterrupted(result)) {
@@ -128,34 +141,50 @@ function GuestShareDialog({
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
-          {state.status === "created" ? (
-            <div className="flex items-center gap-2">
-              <Input
-                readOnly
-                aria-label={gt`Guest link`}
-                value={state.url}
-                onFocus={(event) => event.currentTarget.select()}
-              />
-              <Button size="sm" variant="outline" onClick={() => copyToClipboard(state.url)}>
-                {isCopied ? <CheckIcon /> : <CopyIcon />}
-                {isCopied ? gt`Copied` : gt({ context: "verb, copy the link" })`Copy`}
-              </Button>
-            </div>
-          ) : (
-            <p className="text-muted-foreground text-sm">
-              {activeShare !== null
-                ? gt`A new link ends the current one.`
-                : gt`The link works once and expires in 24 hours.`}
-            </p>
-          )}
-          {state.status === "failed" ? (
-            <p role="alert" className="text-destructive text-xs">
-              {state.message}
-            </p>
-          ) : null}
+          <div className="space-y-3">
+            {createdLink ? (
+              <>
+                <div className="flex items-center gap-2">
+                  <Input
+                    readOnly
+                    aria-label={gt`Guest link`}
+                    value={createdLink.url}
+                    onFocus={(event) => event.currentTarget.select()}
+                  />
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => copyToClipboard(createdLink.url)}
+                  >
+                    {isCopied ? <CheckIcon /> : <CopyIcon />}
+                    {isCopied ? gt`Copied` : gt({ context: "verb, copy the link" })`Copy`}
+                  </Button>
+                </div>
+                <p className="text-muted-foreground text-xs">
+                  {gt`Expires ${{ time: new Date(createdLink.expiresAt).toLocaleString() }}`}
+                </p>
+              </>
+            ) : (
+              <>
+                {duration.field}
+                <p className="text-muted-foreground text-sm">
+                  {expired
+                    ? gt`Guest link expired`
+                    : activeShare && !activeExpired
+                      ? gt`A new link ends the current one.`
+                      : gt`Only one browser can use this link.`}
+                </p>
+              </>
+            )}
+            {state.status === "failed" ? (
+              <p role="alert" className="text-destructive text-xs">
+                {state.message}
+              </p>
+            ) : null}
+          </div>
         </DialogPanel>
         <DialogFooter>
-          {state.status === "created" ? (
+          {createdLink ? (
             <Button size="sm" onClick={onClose}>
               <T context="button that closes the dialog">Done</T>
             </Button>
@@ -172,7 +201,7 @@ function GuestShareDialog({
               <Button
                 size="sm"
                 onClick={() => void create()}
-                disabled={!canCreate || state.status === "creating"}
+                disabled={!canCreate || !duration.input || state.status === "creating"}
               >
                 {state.status === "creating" ? gt`Creating...` : gt`Create link`}
               </Button>

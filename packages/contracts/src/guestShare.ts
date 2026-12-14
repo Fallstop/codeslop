@@ -14,7 +14,12 @@ import {
  * A thread can have a link for viewers and a separate invite for one guest who can propose
  * messages. The projection holds public state only. Credentials are derived from the link id.
  */
-export const GUEST_SHARE_TTL_MS = 24 * 60 * 60 * 1000;
+export const DEFAULT_SHARE_DURATION_MINUTES = 7 * 24 * 60;
+export const MAX_SHARE_DURATION_MINUTES = 30 * 24 * 60;
+export const ShareDurationMinutes = Schema.Int.check(
+  Schema.isBetween({ minimum: 1, maximum: MAX_SHARE_DURATION_MINUTES }),
+);
+
 export const GUEST_MESSAGE_MAX_LENGTH = 4_000;
 export const GUEST_NAME_MAX_LENGTH = 40;
 export const GUEST_PENDING_MESSAGE_LIMIT = 3;
@@ -52,7 +57,10 @@ export const LiveShareInput = Schema.Struct({
   threadId: ThreadId,
   action: Schema.Union([
     Schema.TaggedStruct("status", {}),
-    Schema.TaggedStruct("create", { replaces: Schema.NullOr(GuestShareId) }),
+    Schema.TaggedStruct("create", {
+      replaces: Schema.NullOr(GuestShareId),
+      durationMinutes: Schema.optionalKey(ShareDurationMinutes),
+    }),
     Schema.TaggedStruct("revoke", { id: GuestShareId }),
   ]),
 });
@@ -81,7 +89,10 @@ export type ThreadGuestShare = typeof ThreadGuestShare.Type;
 export const pendingGuestMessageCount = (share: ThreadGuestShare | null | undefined): number =>
   share?.messages.filter((message) => message.status === "pending").length ?? 0;
 
-export const GuestShareCreateInput = Schema.Struct({ threadId: ThreadId });
+export const GuestShareCreateInput = Schema.Struct({
+  threadId: ThreadId,
+  durationMinutes: Schema.optionalKey(ShareDurationMinutes),
+});
 export type GuestShareCreateInput = typeof GuestShareCreateInput.Type;
 
 export const GuestShareCreateResult = Schema.Struct({

@@ -8,7 +8,7 @@ import {
 import type { EnvironmentId, ScopedThreadRef, ThreadGuestShare } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 import { msg } from "gt-i18n";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRoute } from "nitro-ui-navigation";
 import { Text, View } from "nitro-ui-renderer";
 
@@ -16,13 +16,14 @@ import { m as mNow, useMessages } from "../../i18n/messages.ts";
 import type { DetailRoutes } from "../../routes.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { serverEnvironment } from "../../state/server.ts";
-import { environmentServerConfigsAtom } from "../../state/threadList.ts";
+import { environmentServerConfigsAtom, useDeadlinePassed } from "../../state/threadList.ts";
 import { environmentThreadDetails } from "../../state/threads.ts";
 import { Button } from "../../ui/Button.tsx";
 import { Icon } from "../../ui/Icon.tsx";
 import { ScrollPage } from "../../ui/ScrollPage.tsx";
 import { useTheme } from "../../ui/theme.ts";
 import { copyText, shareUrl, showAlert } from "../../ui/uikit.ts";
+import { useShareDuration } from "./useShareDuration.tsx";
 
 const PENDING_MESSAGES_NOTICE = msg(
   "Send or dismiss pending guest messages in the thread before creating a new link.",
@@ -41,20 +42,6 @@ export function useCanShareWithGuest(environmentId: EnvironmentId): boolean {
   return useAtomValue(environmentServerConfigsAtom, (configs) =>
     canShareWithGuest(permitted, configs.get(environmentId)),
   );
-}
-
-/** Flips once `deadlineMs` passes, like apps/mobile's useDeadlinePassed. */
-function useDeadlinePassed(deadlineMs: number | null): boolean {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (deadlineMs === null || deadlineMs <= Date.now()) return;
-    const timer = setTimeout(
-      () => setNow(Date.now()),
-      Math.min(deadlineMs - Date.now() + 50, 2 ** 31 - 1),
-    );
-    return () => clearTimeout(timer);
-  }, [deadlineMs]);
-  return deadlineMs !== null && deadlineMs <= now;
 }
 
 /** apps/mobile's ThreadGuestShareSheet: a one-time guest link for the thread. */
@@ -84,9 +71,11 @@ export function ThreadGuestShareScreen() {
   const copyEnded = useDeadlinePassed(copiedAt === null ? null : copiedAt + COPY_FEEDBACK_MS);
   const copied = copiedAt !== null && !copyEnded;
   const creating = state.status === "creating";
+  const duration = useShareDuration(environmentId, creating);
   const threadLoaded = thread !== null;
 
   const create = async () => {
+    if (!duration.input) return;
     if (hasPendingMessages) {
       void showAlert(m(msg("Guest messages are waiting")), m(PENDING_MESSAGES_NOTICE));
       return;
@@ -95,7 +84,7 @@ export function ThreadGuestShareScreen() {
     const result = await runAtomCommand(
       appAtomRegistry,
       serverEnvironment.createGuestShare,
-      { environmentId, input: { threadId } },
+      { environmentId, input: { threadId, ...duration.input } },
       { reportFailure: false },
     );
     if (result._tag === "Success") {
@@ -147,7 +136,9 @@ export function ThreadGuestShareScreen() {
                 </Text>
               </View>
               <Text fontSize={12} color={theme.muted} layout={{ paddingLeft: 4 }}>
-                {m(msg("Send it to one person. It works once and expires in 24 hours."))}
+                {m(
+                  msg`Expires ${{ time: new Date(createdLink.share.expiresAt).toLocaleString() }}`,
+                )}
               </Text>
             </View>
             <View key="actions" layout={{ flexDirection: "row", gap: 12 }}>
@@ -212,7 +203,7 @@ export function ThreadGuestShareScreen() {
                           msg`${{ name: activeShare.guestName }} is a guest. A new link ends their access.`,
                         )
                       : m(msg("A guest link is active. A new link ends the current one."))
-                    : m(msg("The link works once and expires in 24 hours."))}
+                    : m(msg("Only one browser can use this link."))}
               </Text>
               {hasPendingMessages ? (
                 <Text fontSize={14} color={theme.muted} numberOfLines={0}>
@@ -225,6 +216,7 @@ export function ThreadGuestShareScreen() {
                 </Text>
               ) : null}
             </View>
+            {duration.field}
             <Button
               key="create"
               label={
@@ -238,7 +230,9 @@ export function ThreadGuestShareScreen() {
               }
               tone="primary"
               fullWidth
-              disabled={creating || !canCreate || !threadLoaded || hasPendingMessages}
+              disabled={
+                creating || !canCreate || !threadLoaded || hasPendingMessages || !duration.input
+              }
               onPress={() => void create()}
             />
           </>
