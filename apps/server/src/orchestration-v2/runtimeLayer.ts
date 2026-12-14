@@ -464,7 +464,9 @@ export const layerProduction = Layer.mergeAll(
     Layer.provideMerge(ChatExportService.layer),
     Layer.provide(Layer.merge(layerThreadManagementProvided, ProjectStore.layer)),
   ),
-  GuestShareService.layer.pipe(Layer.provide(layerOrchestratorProvided)),
+  GuestShareService.layer.pipe(
+    Layer.provide(Layer.merge(layerOrchestratorProvided, ProjectStore.layer)),
+  ),
   UsageLimitRecoveryWorker.layer.pipe(
     Layer.provide(Layer.merge(layerThreadManagementProvided, layerOrchestratorProvided)),
   ),

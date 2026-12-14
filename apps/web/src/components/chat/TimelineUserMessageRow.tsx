@@ -1,4 +1,5 @@
 import { copySnapshot as copySnapshotToClipboard } from "./copySnapshot";
+import { HostImageUrlContext } from "./hostImageUrl";
 import { InlineAudioPreview } from "../files/InlineAudioPreview";
 import { filePreviewKind } from "@t3tools/shared/filePreview";
 import type { MarkdownExtensions } from "~/markdown/wordsHast";
@@ -582,6 +583,7 @@ function UserTimelineRow({
   const gt = useGT();
   const m = useMessages();
   const { onImageExpand, onFileOpen } = ctx;
+  const guestMedia = use(HostImageUrlContext);
   const coarsePointer = useMediaQuery({ pointer: "coarse" });
   // A linked environment's agent sent it from a thread there.
   const senderRef =
@@ -1162,14 +1164,18 @@ function UserTimelineRow({
                     key={file.id}
                     name={file.name}
                     variant={audioOnly ? "bubble" : "chip"}
-                    environmentId={ctx.activeThreadEnvironmentId}
-                    resource={{
-                      _tag: "attachment",
-                      attachmentId: file.id,
-                      fileName: file.name,
-                      mimeType: file.mimeType,
-                      disposition: "inline",
-                    }}
+                    {...(guestMedia && file.previewUrl
+                      ? { src: file.previewUrl }
+                      : {
+                          environmentId: ctx.activeThreadEnvironmentId,
+                          resource: {
+                            _tag: "attachment" as const,
+                            attachmentId: file.id,
+                            fileName: file.name,
+                            mimeType: file.mimeType,
+                            disposition: "inline" as const,
+                          },
+                        })}
                     onOpen={() => ctx.onFileOpen(file)}
                   />
                 ))}

@@ -188,7 +188,7 @@ const submitRoute = HttpRouter.add(
     // and store up to 10 MB.
     const shareId = requestedShareId(request);
     const session = sessionFor(request, shareId);
-    yield* guestShares.check(session);
+    yield* guestShares.check(session, "submit");
     const submission = yield* readSubmission;
     if (submission === null || submission.fields.shareId !== shareId) return yield* badRequest;
     yield* guestShares.submit(session, submission.fields, submission.uploads);
@@ -322,19 +322,26 @@ const attachmentRoute = HttpRouter.add(
     if (!attachmentId) return yield* badRequest;
     const guestShares = yield* GuestShareService;
     return yield* guestShares.attachment(yield* sessionToken, attachmentId).pipe(
-      Effect.flatMap(({ path, attachment }) =>
-        HttpServerResponse.file(path, {
-          headers: {
-            ...FILE_HEADERS,
-            ...(attachment.type === "image" &&
-            isProviderSendTurnSupportedImageMimeType(attachment.mimeType)
-              ? { "content-type": attachment.mimeType }
-              : {
-                  "content-type": "application/octet-stream",
-                  "content-disposition": downloadContentDisposition(attachment.name),
-                }),
-          },
-        }),
+      Effect.flatMap(({ path, attachment, file }) =>
+        file
+          ? assetFileResponse(
+              { path, mimeType: attachment.mimeType, file },
+              request.headers.range,
+              request.headers["if-range"],
+              request.method === "HEAD" ? "HEAD" : "GET",
+            ).pipe(Effect.map((response) => HttpServerResponse.setHeaders(response, FILE_HEADERS)))
+          : HttpServerResponse.file(path, {
+              headers: {
+                ...FILE_HEADERS,
+                ...(attachment.type === "image" &&
+                isProviderSendTurnSupportedImageMimeType(attachment.mimeType)
+                  ? { "content-type": attachment.mimeType }
+                  : {
+                      "content-type": "application/octet-stream",
+                      "content-disposition": downloadContentDisposition(attachment.name),
+                    }),
+              },
+            }),
       ),
       Effect.catchTags({ GuestShareAccessError: errorResponse }),
       Effect.orElseSucceed(() => HttpServerResponse.empty({ status: 500, headers: NO_STORE })),
@@ -342,7 +349,7 @@ const attachmentRoute = HttpRouter.add(
   }),
 );
 
-// Only an image an agent reply shows loads; anything else on the host is refused.
+// Only verified media embedded in a reply already sent on this share can load.
 const mediaRoute = HttpRouter.add(
   "GET",
   GUEST_MEDIA_ROUTE,
@@ -352,9 +359,15 @@ const mediaRoute = HttpRouter.add(
     if (!path) return yield* badRequest;
     const guestShares = yield* GuestShareService;
     return yield* guestShares.media(yield* sessionToken, path).pipe(
-      Effect.flatMap(({ path, mimeType }) =>
-        HttpServerResponse.file(path, { headers: { ...FILE_HEADERS, "content-type": mimeType } }),
+      Effect.flatMap((media) =>
+        assetFileResponse(
+          media,
+          request.headers.range,
+          request.headers["if-range"],
+          request.method === "HEAD" ? "HEAD" : "GET",
+        ),
       ),
+      Effect.map((response) => HttpServerResponse.setHeaders(response, FILE_HEADERS)),
       Effect.catchTags({ GuestShareAccessError: errorResponse }),
       Effect.orElseSucceed(() => HttpServerResponse.empty({ status: 500, headers: NO_STORE })),
     );

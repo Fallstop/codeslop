@@ -8,11 +8,22 @@ import {
   type ChatExportPreview,
   type ChatShareInput,
   type ChatShareState,
+  type LiveShareInput,
+  type LiveShareState,
   type ScopedThreadRef,
 } from "@t3tools/contracts";
 import { Link } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
-import { CheckIcon, CopyIcon, DownloadIcon, LinkIcon, RefreshCwIcon } from "lucide-react";
+import {
+  CheckIcon,
+  Clock3Icon,
+  CopyIcon,
+  DownloadIcon,
+  EyeIcon,
+  LinkIcon,
+  RefreshCwIcon,
+  RadioIcon,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
@@ -20,6 +31,7 @@ import { useDeadlinePassed } from "~/hooks/useDeadline";
 import { useStableCallback } from "~/hooks/useStableCallback";
 import { downloadTextFile } from "~/lib/downloadTextFile";
 import { useOwnerWindow } from "~/lib/ownerWindow";
+import { useQuietThreadProjection } from "~/state/entities";
 import { orchestrationEnvironment } from "~/state/orchestration";
 import { serverEnvironment } from "~/state/server";
 import { useEnvironmentScope } from "~/state/session";
@@ -143,19 +155,22 @@ function PromptList({
   );
 }
 
-function SnapshotLink({
+type LinkRequest =
+  | { kind: "live"; action: LiveShareInput["action"] }
+  | { kind: "snapshot"; action: ChatShareInput["action"] };
+
+function ShareLink({
   threadRef,
-  options,
-  digest,
+  snapshot,
   refresh,
   onClose,
 }: {
   threadRef: ScopedThreadRef;
-  options: ChatExportOptions;
-  digest: string | null;
+  snapshot?: { options: ChatExportOptions; digest: string | null };
   refresh: () => void;
   onClose: () => void;
 }) {
+  const live = snapshot === undefined;
   const gt = useGT();
   const view = useOwnerWindow();
   const openSettings = () => {
@@ -165,18 +180,25 @@ function SnapshotLink({
   const manage = useStableCallback(
     useAtomCommand(serverEnvironment.manageChatShare, { reportFailure: false }),
   );
-  const [state, setState] = useState<ChatShareState | null>(null);
+  const manageLive = useStableCallback(
+    useAtomCommand(serverEnvironment.manageLiveShare, { reportFailure: false }),
+  );
+  const [state, setState] = useState<ChatShareState | LiveShareState | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const expired = useDeadlinePassed(state?.current ? Date.parse(state.current.expiresAt) : null);
   const current = expired ? null : state?.current;
-  const run = useStableCallback(async (action: ChatShareInput["action"], signal?: AbortSignal) => {
+  const run = useStableCallback(async (request: LinkRequest, signal?: AbortSignal) => {
     setBusy(true);
     setError(null);
-    const result = await manage(
-      { environmentId: threadRef.environmentId, input: { threadId: threadRef.threadId, action } },
-      { signal },
-    );
+    const { environmentId, threadId } = threadRef;
+    const result =
+      request.kind === "live"
+        ? await manageLive(
+            { environmentId, input: { threadId, action: request.action } },
+            { signal },
+          )
+        : await manage({ environmentId, input: { threadId, action: request.action } }, { signal });
     if (signal?.aborted) return;
     setBusy(false);
     if (result._tag === "Success") setState(result.value);
@@ -188,23 +210,39 @@ function SnapshotLink({
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the host owns the link and may have replaced it since this dialog was last opened
   useEffect(() => {
     const controller = new AbortController();
-    void run({ _tag: "status" }, controller.signal);
+    void run({ kind: live ? "live" : "snapshot", action: { _tag: "status" } }, controller.signal);
     return () => controller.abort();
-  }, [run]);
+  }, [live, run]);
 
   const available = state?.availability === "available";
+  const changed =
+    current && "digest" in current && snapshot?.digest && current.digest !== snapshot.digest;
   const publish = () => {
-    if (digest)
+    if (live) {
+      const replaces = current && !("digest" in current) ? current.id : null;
+      void run({ kind: "live", action: { _tag: "create", replaces } });
+    } else if (snapshot.digest) {
       void run({
-        _tag: "publish",
-        digest,
-        includeMedia: options.includeMedia,
-        includeSubagents: options.includeSubagents,
-        replaces: current?.id ?? null,
+        kind: "snapshot",
+        action: {
+          _tag: "publish",
+          digest: snapshot.digest,
+          includeMedia: snapshot.options.includeMedia,
+          includeSubagents: snapshot.options.includeSubagents,
+          replaces: current?.id ?? null,
+        },
       });
+    }
+  };
+  const revoke = () => {
+    if (!current) return;
+    if ("digest" in current)
+      void run({ kind: "snapshot", action: { _tag: "revoke", id: current.id } });
+    else void run({ kind: "live", action: { _tag: "revoke", id: current.id } });
   };
   return (
     <div className="space-y-2 text-xs text-muted-foreground">
+      {!state && !error ? <Spinner size="sm" /> : null}
       {current ? (
         <>
           {current.url ? (
@@ -220,21 +258,16 @@ function SnapshotLink({
           ) : null}
           <div className="flex flex-wrap items-center gap-2">
             <span className="min-w-0 flex-1">
-              {current.digest !== digest && digest
+              {changed
                 ? gt`The link shows an earlier snapshot.`
                 : gt`Expires ${{ time: new Date(current.expiresAt).toLocaleString() }}`}
             </span>
-            {available && digest && (current.digest !== digest || !current.url) ? (
+            {available && (live || snapshot.digest) && (changed || !current.url) ? (
               <Button variant="outline" size="sm" disabled={busy} onClick={publish}>
                 <T>Replace link</T>
               </Button>
             ) : null}
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={busy}
-              onClick={() => void run({ _tag: "revoke", id: current.id })}
-            >
+            <Button variant="ghost" size="sm" disabled={busy} onClick={revoke}>
               <T>Revoke link</T>
             </Button>
           </div>
@@ -242,11 +275,15 @@ function SnapshotLink({
       ) : available ? (
         <div className="flex flex-wrap items-center gap-3">
           <p className="min-w-40 flex-1">
-            <T>Anyone with the link can view this copy for 24 hours while this host is online.</T>
+            {live ? (
+              <T>You can revoke the link here at any time.</T>
+            ) : (
+              <T>Anyone with the link can view this copy for 24 hours while this host is online.</T>
+            )}
           </p>
-          <Button size="sm" disabled={busy || !digest} onClick={publish}>
+          <Button size="sm" disabled={busy || (!live && !snapshot.digest)} onClick={publish}>
             {busy ? <Spinner /> : <LinkIcon />}
-            <T>Create link</T>
+            {live ? gt`Create live link` : gt`Create link`}
           </Button>
         </div>
       ) : null}
@@ -282,6 +319,51 @@ function SnapshotLink({
         </div>
       ) : null}
     </div>
+  );
+}
+
+function LiveSharePanel({
+  threadRef,
+  onClose,
+}: {
+  threadRef: ScopedThreadRef;
+  onClose: () => void;
+}) {
+  const thread = useQuietThreadProjection(threadRef)?.projection.thread;
+  const [revision, setRevision] = useState(0);
+  return (
+    <DialogPanel>
+      <div className="space-y-4">
+        <div className="divide-y rounded-xl border">
+          <div className="flex items-start gap-3 p-4">
+            <EyeIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+            <div className="min-w-0 space-y-1">
+              {thread ? (
+                <p className="truncate text-sm font-medium" dir="auto">
+                  {thread.title}
+                </p>
+              ) : null}
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                <T>
+                  Viewers see past and future messages, attachments, agent reasoning, subagent
+                  activity, and command output.
+                </T>
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 px-4 py-3 text-xs text-muted-foreground">
+            <Clock3Icon className="size-4 shrink-0" aria-hidden />
+            <T>The link lasts 24 hours and works while this host is online.</T>
+          </div>
+        </div>
+        <ShareLink
+          key={`${thread?.liveShare?.id ?? ""}:${revision}`}
+          threadRef={threadRef}
+          onClose={onClose}
+          refresh={() => setRevision((value) => value + 1)}
+        />
+      </div>
+    </DialogPanel>
   );
 }
 
@@ -385,10 +467,12 @@ function ExportPreview({
           </div>
         ) : null}
         {options.format === "html" && canManage ? (
-          <SnapshotLink
+          <ShareLink
             threadRef={threadRef}
-            options={options}
-            digest={file?.content && body?._tag === "html" ? body.digest : null}
+            snapshot={{
+              options,
+              digest: file?.content && body?._tag === "html" ? body.digest : null,
+            }}
             refresh={refresh}
             onClose={onClose}
           />
@@ -426,12 +510,16 @@ function ChatExportDialog({
   const gt = useGT();
   const canIncludeMedia = useEnvironmentScope(threadRef.environmentId, AuthFilesystemReadScope);
   const [selection, setSelection] = useState<PromptSelection | null>(null);
-  const [format, setFormat] = useState<ChatExportFormat>("prompts");
+  const canShareLive = useAtomValue(serverEnvironment.canShareLiveAtom(threadRef.environmentId));
+  const [selected, setFormat] = useState<ChatExportFormat | "live">(
+    canShareLive ? "live" : "prompts",
+  );
+  const format = selected === "live" && !canShareLive ? "prompts" : selected;
   const [includeSubagents, setSubagents] = useState(true);
   const [includeMedia, setMedia] = useState(true);
   const [revision, setRevision] = useState(0);
   const options = {
-    format,
+    format: format === "live" ? ("prompts" as const) : format,
     includeSubagents: format !== "prompts" && includeSubagents,
     includeMedia: format === "html" && includeMedia && canIncludeMedia,
   };
@@ -448,20 +536,30 @@ function ChatExportDialog({
             <T>Share chat</T>
           </DialogTitle>
           <DialogDescription>
-            {format === "prompts"
-              ? gt`Choose your prompts in the order you sent them.`
-              : format === "markdown"
-                ? gt`Messages and plans as Markdown. Attachments are listed by name.`
-                : gt`Review messages and media before sharing. This copy won’t update with the chat.`}
+            {format === "live"
+              ? gt`Anyone with the link can follow this chat live. Viewers can’t send messages or control the agent.`
+              : format === "prompts"
+                ? gt`Choose your prompts in the order you sent them.`
+                : format === "markdown"
+                  ? gt`Messages and plans as Markdown. Attachments are listed by name.`
+                  : gt`Review messages and media before sharing. This copy won’t update with the chat.`}
           </DialogDescription>
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
             <ToggleGroup
+              className="max-w-full flex-wrap"
               aria-label={gt`Export format`}
               value={[format]}
               onValueChange={([next]) => {
-                if (next === "prompts" || next === "markdown" || next === "html") setFormat(next);
+                if (next === "prompts" || next === "markdown" || next === "html" || next === "live")
+                  setFormat(next);
               }}
             >
+              {canShareLive ? (
+                <ToggleGroupItem value="live">
+                  <RadioIcon className="hidden sm:block" aria-hidden />
+                  <T>Live link</T>
+                </ToggleGroupItem>
+              ) : null}
               <ToggleGroupItem value="prompts">
                 <T>My prompts</T>
               </ToggleGroupItem>
@@ -469,10 +567,10 @@ function ChatExportDialog({
                 <T>Markdown</T>
               </ToggleGroupItem>
               <ToggleGroupItem value="html">
-                <T>Read-only page</T>
+                <T>HTML</T>
               </ToggleGroupItem>
             </ToggleGroup>
-            {format !== "prompts" ? (
+            {format !== "prompts" && format !== "live" ? (
               <div className="flex flex-wrap items-center gap-4 text-xs">
                 <label className="flex cursor-pointer items-center gap-1.5">
                   <Checkbox checked={includeSubagents} onCheckedChange={setSubagents} />
@@ -488,15 +586,19 @@ function ChatExportDialog({
             ) : null}
           </div>
         </DialogHeader>
-        <ExportPreview
-          threadRef={threadRef}
-          options={options}
-          onClose={onClose}
-          selection={format === "prompts" ? selection : null}
-          onSelection={setSelection}
-          key={`${format}-${includeSubagents}-${options.includeMedia}-${revision}`}
-          refresh={() => setRevision((r) => r + 1)}
-        />
+        {format === "live" ? (
+          <LiveSharePanel threadRef={threadRef} onClose={onClose} />
+        ) : (
+          <ExportPreview
+            threadRef={threadRef}
+            options={options}
+            onClose={onClose}
+            selection={format === "prompts" ? selection : null}
+            onSelection={setSelection}
+            key={`${format}-${includeSubagents}-${options.includeMedia}-${revision}`}
+            refresh={() => setRevision((r) => r + 1)}
+          />
+        )}
       </DialogPopup>
     </Dialog>
   );

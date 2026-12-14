@@ -10719,7 +10719,6 @@
   "c70dfdff2d9df137": "Udostępnij czat",
   "e09e7634ba27ac6a": "Moje prompty",
   "8b91914f78c56c40": "Markdown",
-  "b1b07eb94ff77e33": "Tylko do odczytu",
   "78fd6b4fbfd33603": "Podagenci",
   "60fb411f62a95d9d": "Multimedia",
   "bb5a5ea74c0d66a4": "Opcje Fast i Ultrafast są niedostępne przy tym połączeniu ChatGPT. Użyj istniejącego loginu Codex CLI, aby korzystać z opcji prędkości obsługiwanych przez Twoje konto.",
@@ -14196,7 +14195,6 @@
   "0f6d03b1323bca27": "Coś poszło nie tak. Spróbuj ponownie.",
   "7227c80299491e90": "Wysłano",
   "480022a9b9a61408": "Ten link wygasł lub jest nieprawidłowy",
-  "514428a5026a2e75": "Poproś właściciela o nowy link. Każdy link działa w jednej przeglądarce.",
   "df5572b5037fcc00": "Ten link wygasł",
   "b9c414af6d2a3ed0": "Właściciel zakończył udostępnianie tego wątku.",
   "f6edcb17e2af24fe": "Twoje imię",
@@ -25316,5 +25314,16 @@
       }
     ]
   ],
-  "df402692553d8fd4": "Pozostałe wyjście"
+  "df402692553d8fd4": "Pozostałe wyjście",
+  "05c7e16e25edd9fc": "Utwórz link na żywo",
+  "e1a4047853086fd5": "Każdy, kto ma link, może śledzić ten czat na żywo. Nie może wysyłać wiadomości ani sterować agentem.",
+  "7a90f2676c527536": "W każdej chwili możesz tu unieważnić link.",
+  "a0ee857f3916b57f": "Osoby z linkiem widzą dotychczasowe i przyszłe wiadomości, załączniki, tok rozumowania agenta, aktywność podagentów oraz wyniki poleceń.",
+  "12507239663fc2d4": "Link jest ważny przez 24 godziny i działa, gdy ten host jest online.",
+  "be3538d16847b0b9": "Link na żywo",
+  "8162e7d684a2083e": "HTML",
+  "66ce0aa53d43d069": "Poproś właściciela o nowy link.",
+  "956adbd7172d0a8d": "Ten link wygasł",
+  "8e0a8344db58061f": "Na żywo",
+  "99c8405864d09167": "Nie udało się połączyć z serwerem."
 }

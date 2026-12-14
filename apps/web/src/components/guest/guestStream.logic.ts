@@ -28,6 +28,8 @@ import * as Schema from "effect/Schema";
 
 export interface GuestStreamState extends ThreadStreamState {
   readonly view: GuestShareView | null;
+  /** A forward history page belongs immediately before this first row of the live window. */
+  readonly gap: OrchestrationV2ProjectedTurnItem | null;
   readonly ended: boolean;
   /**
    * Messages this page saw waiting that have no transcript row yet. Survives reconnects, and a
@@ -39,6 +41,7 @@ export interface GuestStreamState extends ThreadStreamState {
 export const initialGuestStreamState: GuestStreamState = {
   ...initialThreadStreamState,
   view: null,
+  gap: null,
   ended: false,
   awaitingRowIds: new Set(),
 };
@@ -114,11 +117,26 @@ export function applyGuestStreamEvent(
 ): GuestStreamState {
   switch (event.type) {
     case "history-page": {
-      const next = applyThreadHistoryPage(state, event.cursor, event.page);
+      const { gap } = state;
+      const reached =
+        gap &&
+        event.page.items.some(
+          (row) =>
+            row.sourceItemId === gap.sourceItemId && row.sourceThreadId === gap.sourceThreadId,
+        );
+      // A shared row tells the history merger where to insert the page, including across a fork.
+      const page =
+        gap && !reached ? { ...event.page, items: [...event.page.items, gap] } : event.page;
+      const next = applyThreadHistoryPage(
+        state,
+        event.cursor,
+        reached ? { ...page, hasMoreHistory: false } : page,
+      );
       if (next === state) return state;
       return {
         ...state,
         ...next,
+        gap: next.historyCursor ? gap : null,
         awaitingRowIds: withoutPlaced(
           state.awaitingRowIds,
           event.page.items.map((row) => row.item),
@@ -136,8 +154,13 @@ export function applyGuestStreamEvent(
         awaitingRowIds: withPendingFrom(state.awaitingRowIds, event.view),
       };
     case "thread": {
-      const next = applyThreadStreamItem(state, event.item);
-      if (next === state) return state;
+      const streamed = applyThreadStreamItem(state, event.item);
+      if (streamed === state) return state;
+      const beginning = event.item.kind === "snapshot" ? event.beginning : undefined;
+      const next =
+        beginning && streamed.historyCursor
+          ? applyThreadHistoryPage(streamed, streamed.historyCursor, beginning)
+          : streamed;
       const placed =
         event.item.kind === "snapshot"
           ? (next.projection?.visibleTurnItems.map((row) => row.item) ?? [])
@@ -151,6 +174,12 @@ export function applyGuestStreamEvent(
       return {
         ...state,
         ...next,
+        gap:
+          event.item.kind === "snapshot"
+            ? beginning?.nextCursor
+              ? (streamed.projection?.visibleTurnItems[0] ?? null)
+              : null
+            : state.gap,
         awaitingRowIds: withoutPlaced(awaiting, placed),
       };
     }
@@ -206,7 +235,7 @@ export function inviteShareId(credential: string): string | null {
 export const guestAttachmentUrl = (shareId: string, attachmentId: string) =>
   `${GUEST_ATTACHMENT_ROUTE}?${GUEST_SHARE_PARAM}=${encodeURIComponent(shareId)}&id=${encodeURIComponent(attachmentId)}`;
 
-/** Where the guest page loads an image file on the host that an agent message embeds. */
+/** Where the guest page loads media embedded in replies. */
 export const guestMediaUrl = (shareId: string, path: string) =>
   `${GUEST_MEDIA_ROUTE}?${GUEST_SHARE_PARAM}=${encodeURIComponent(shareId)}&path=${encodeURIComponent(path)}`;
 
@@ -249,8 +278,8 @@ export function createGuestAttachmentUrls(shareId: string) {
     previousItems = items;
     previous = new Map(
       items.flatMap(({ item }) =>
-        item.type === "user_message"
-          ? item.attachments.map(
+        item.type === "user_message" || item.type === "assistant_message"
+          ? (item.attachments ?? []).map(
               (attachment) => [attachment.id, guestAttachmentUrl(shareId, attachment.id)] as const,
             )
           : [],

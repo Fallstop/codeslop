@@ -109,7 +109,7 @@ describe("applyGuestStreamEvent", () => {
   });
 
   it("merges older pages in front, only for the cursor the thread is at", () => {
-    const windowed: GuestStreamEvent = {
+    const windowed = {
       type: "thread",
       item: {
         kind: "snapshot",
@@ -118,7 +118,7 @@ describe("applyGuestStreamEvent", () => {
         historyCursor: "cursor-1",
         hasMoreHistory: true,
       },
-    };
+    } satisfies GuestStreamEvent;
     const page = (id: string, nextCursor: string | null) => ({
       snapshotSequence: 1,
       items: [
@@ -145,6 +145,36 @@ describe("applyGuestStreamEvent", () => {
     });
     expect(itemIds(merged)).toEqual(["o1", "a1"]);
     expect(merged.historyCursor).toBeNull();
+
+    const end = page("last", null).items[0]!;
+    const reader = apply([
+      {
+        ...windowed,
+        item: {
+          ...windowed.item,
+          projection: { ...projection, visibleTurnItems: [end], turnItems: [end.item] },
+        },
+        beginning: page("first", "next"),
+      },
+    ]);
+    expect(itemIds(reader)).toEqual(["first", "last"]);
+    expect(reader.gap?.sourceItemId).toBe("last");
+    const reading = applyGuestStreamEvent(reader, {
+      type: "history-page",
+      cursor: "next",
+      page: page("second", "more"),
+    });
+    const caughtUp = applyGuestStreamEvent(reading, {
+      type: "history-page",
+      cursor: "more",
+      page: {
+        ...page("third", "beyond"),
+        items: [...page("third", null).items, end],
+      },
+    });
+    expect(itemIds(caughtUp)).toEqual(["first", "second", "third", "last"]);
+    expect(caughtUp.historyCursor).toBeNull();
+    expect(caughtUp.gap).toBeNull();
   });
 
   it("keeps an approved message from a queued run waiting when the page opens after approval", () => {

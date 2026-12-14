@@ -15364,5 +15364,18 @@
   "45fa5f7cada5d246": "W przeglądarce lub aplikacji komputerowej na pasku bocznym wybierz „Dodaj do grupy…” lub „Przenieś do grupy…” (w „Uporządkuj”, jeśli jest widoczne). Forki i wątki uruchomione przez agenta dołączają automatycznie. Subagenci pozostają osobno.",
   "df402692553d8fd4": "Pozostałe wyjście",
   "9f93cd2411723c4a": "Przytrzymaj wątek. Wybierz „Więcej” → „Dodaj do grupy” lub „Więcej” → „Grupa”, jeśli wątek jest już w grupie. Forki i wątki uruchomione przez agenta dołączają automatycznie. Subagenci pozostają osobno.",
-  "3842b7c563d94e76": "Przytrzymaj wątek. W „Więcej” (potem „Organizuj”, jeśli jest widoczne) wybierz „Dodaj do grupy” lub „Przenieś do grupy”. Forki i wątki uruchomione przez agenta dołączają automatycznie. Subagenci pozostają osobno."
+  "3842b7c563d94e76": "Przytrzymaj wątek. W „Więcej” (potem „Organizuj”, jeśli jest widoczne) wybierz „Dodaj do grupy” lub „Przenieś do grupy”. Forki i wątki uruchomione przez agenta dołączają automatycznie. Subagenci pozostają osobno.",
+  "3ce48388a8065646": "Link na żywo",
+  "6cbaeff8f87672fa": "Eksportuj plik",
+  "199cbf2141c69efc": "Tylko do odczytu przez 24 godziny",
+  "90e5513743a46b36": "Osoby z linkiem widzą dotychczasowe i przyszłe wiadomości, załączniki, tok rozumowania agenta, aktywność podagentów oraz wyniki poleceń.",
+  "72c1ea012c21dc16": "Pozostaw ten host online. W każdej chwili możesz tu unieważnić link.",
+  "eeddb0a2002aa47a": "Nie udało się zaktualizować linku.",
+  "6f0692ee8a340c7f": "Aby utworzyć link, włącz linki dla gości w Ustawienia → Labs.",
+  "4f625a7d6ccbadfc": "Połącz ten host ze Slop Connect, aby utworzyć link.",
+  "19664df1b3a6ccd9": ["Wygasa ", ["time"]],
+  "a99d0703887d1c7b": "Zastąp link",
+  "05c7e16e25edd9fc": "Utwórz link na żywo",
+  "532e5cd68a9b0d41": "Unieważnij link",
+  "a2c5815b81a6bfb8": "Nie udało się udostępnić linku"
 }

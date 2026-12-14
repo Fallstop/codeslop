@@ -11,9 +11,8 @@ import {
 } from "./baseSchemas.ts";
 
 /**
- * A guest share lets one unauthenticated browser watch a thread over T3 Connect and propose
- * messages the owner must send or dismiss. The thread projection holds this public state; the
- * credentials are derived from the share id with a server key and never stored.
+ * A thread can have a link for viewers and a separate invite for one guest who can propose
+ * messages. The projection holds public state only. Credentials are derived from the link id.
  */
 export const GUEST_SHARE_TTL_MS = 24 * 60 * 60 * 1000;
 export const GUEST_MESSAGE_MAX_LENGTH = 4_000;
@@ -40,12 +39,39 @@ export const ThreadGuestMessage = Schema.Struct({
 });
 export type ThreadGuestMessage = typeof ThreadGuestMessage.Type;
 
-export const ThreadGuestShare = Schema.Struct({
+export const ThreadLiveShare = Schema.Struct({
   id: GuestShareId,
   /** The T3 Connect tunnel hostname the link points at. Guest routes require it to still serve. */
   host: TrimmedNonEmptyString,
   createdAt: IsoDateTime,
   expiresAt: IsoDateTime,
+});
+export type ThreadLiveShare = typeof ThreadLiveShare.Type;
+
+export const LiveShareInput = Schema.Struct({
+  threadId: ThreadId,
+  action: Schema.Union([
+    Schema.TaggedStruct("status", {}),
+    Schema.TaggedStruct("create", { replaces: Schema.NullOr(GuestShareId) }),
+    Schema.TaggedStruct("revoke", { id: GuestShareId }),
+  ]),
+});
+export type LiveShareInput = typeof LiveShareInput.Type;
+
+export const LiveShareState = Schema.Struct({
+  availability: Schema.Literals(["disabled", "offline", "available"]),
+  current: Schema.NullOr(
+    Schema.Struct({
+      id: GuestShareId,
+      expiresAt: IsoDateTime,
+      url: Schema.NullOr(TrimmedNonEmptyString),
+    }),
+  ),
+});
+export type LiveShareState = typeof LiveShareState.Type;
+
+export const ThreadGuestShare = Schema.Struct({
+  ...ThreadLiveShare.fields,
   /** Set once, when the guest redeems the link. */
   guestName: Schema.NullOr(TrimmedNonEmptyString),
   messages: Schema.Array(ThreadGuestMessage),
@@ -93,15 +119,18 @@ export class GuestShareCreateError extends Schema.TaggedError<GuestShareCreateEr
 // reads it, so direction overrides cannot make it look like another name.
 const NAME_BREAKING_CHARACTER = /[\p{Cc}\p{Zl}\p{Zp}\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/u;
 
-export const GuestRedeemRequest = Schema.Struct({
-  credential: TrimmedNonEmptyString,
-  name: TrimmedNonEmptyString.check(
-    Schema.isMaxLength(GUEST_NAME_MAX_LENGTH),
-    Schema.makeFilter((name) => !NAME_BREAKING_CHARACTER.test(name), {
-      description: "a single line of text",
-    }),
-  ),
-});
+export const GuestRedeemRequest = Schema.Union([
+  Schema.Struct({ credential: TrimmedNonEmptyString, readOnly: Schema.Literal(true) }),
+  Schema.Struct({
+    credential: TrimmedNonEmptyString,
+    name: TrimmedNonEmptyString.check(
+      Schema.isMaxLength(GUEST_NAME_MAX_LENGTH),
+      Schema.makeFilter((name) => !NAME_BREAKING_CHARACTER.test(name), {
+        description: "a single line of text",
+      }),
+    ),
+  }),
+]);
 export type GuestRedeemRequest = typeof GuestRedeemRequest.Type;
 
 /**
@@ -138,11 +167,11 @@ export const GUEST_HISTORY_ROUTE = `${GUEST_ROUTE_PREFIX}/history`;
 export const GUEST_COMMAND_OUTPUT_ROUTE = `${GUEST_ROUTE_PREFIX}/command-output`;
 /**
  * A file in the shared thread or a guest's waiting message: `?share=<share id>&id=<attachment id>`.
- * Images load inline; other files download.
+ * Images and verified media load inline. Other files download.
  */
 export const GUEST_ATTACHMENT_ROUTE = `${GUEST_ROUTE_PREFIX}/attachment`;
 /**
- * An image file on the host that an agent message in the shared thread embeds:
- * `?share=<share id>&path=<absolute path>`.
+ * Media embedded in a reply on the shared thread, addressed by its Markdown path.
+ * `?share=<share id>&path=<path>`.
  */
 export const GUEST_MEDIA_ROUTE = `${GUEST_ROUTE_PREFIX}/media`;

@@ -14257,5 +14257,18 @@
   "45fa5f7cada5d246": "En la barra lateral de la web o la app de escritorio, elige «Añadir a un grupo…» o «Mover a un grupo…» (en «Organizar» si aparece). Las bifurcaciones y los hilos iniciados por el agente se añaden automáticamente. Los subagentes quedan aparte.",
   "df402692553d8fd4": "Otra salida",
   "9f93cd2411723c4a": "Mantén pulsado un hilo. Elige «Más» → «Añadir al grupo» o, si ya está agrupado, «Más» → «Grupo». Las bifurcaciones y los hilos iniciados por el agente se añaden automáticamente. Los subagentes quedan aparte.",
-  "3842b7c563d94e76": "Mantén pulsado un hilo. En «Más» y luego «Organizar» si aparece, elige «Añadir al grupo» o «Mover al grupo». Las bifurcaciones y los hilos iniciados por el agente se añaden automáticamente. Los subagentes quedan aparte."
+  "3842b7c563d94e76": "Mantén pulsado un hilo. En «Más» y luego «Organizar» si aparece, elige «Añadir al grupo» o «Mover al grupo». Las bifurcaciones y los hilos iniciados por el agente se añaden automáticamente. Los subagentes quedan aparte.",
+  "3ce48388a8065646": "Enlace en directo",
+  "6cbaeff8f87672fa": "Exportar archivo",
+  "199cbf2141c69efc": "Solo lectura durante 24 horas",
+  "90e5513743a46b36": "Quienes tengan el enlace verán los mensajes anteriores y futuros, los adjuntos, el razonamiento del agente, la actividad de los subagentes y la salida de los comandos.",
+  "72c1ea012c21dc16": "Mantén este equipo conectado. Puedes revocar el enlace aquí en cualquier momento.",
+  "eeddb0a2002aa47a": "No se pudo actualizar el enlace.",
+  "6f0692ee8a340c7f": "Para crear un enlace, activa Enlaces de invitado en Ajustes → Labs.",
+  "4f625a7d6ccbadfc": "Conecta este equipo a Slop Connect para crear un enlace.",
+  "19664df1b3a6ccd9": ["Caduca el ", ["time"]],
+  "a99d0703887d1c7b": "Reemplazar enlace",
+  "05c7e16e25edd9fc": "Crear enlace en directo",
+  "532e5cd68a9b0d41": "Revocar enlace",
+  "a2c5815b81a6bfb8": "No se ha podido compartir el enlace"
 }

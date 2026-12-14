@@ -147,6 +147,7 @@ interface TimelineFollowInput {
   readonly routeThreadKey: string;
   readonly activeThreadKey: string | null;
   readonly isServerThread: boolean;
+  readonly startAtTop?: boolean | undefined;
   readonly serverProjection: ThreadStructure | null;
   readonly threadStatus: EnvironmentThreadStatus;
   readonly activeActivityRun: ReturnType<typeof deriveThreadActivityRun>;
@@ -179,13 +180,13 @@ export function useTimelineFollow(input: TimelineFollowInput) {
   } = input;
   const [visitState, setVisit] = useState<TimelineFollowVisit>(() => ({
     threadKey: activeThreadKey,
-    followEnd: readTimelinePosition(routeThreadKey)?.atEnd !== false,
+    followEnd: !input.startAtTop && readTimelinePosition(routeThreadKey)?.atEnd !== false,
   }));
   let visit = visitState;
   if (visit.threadKey !== activeThreadKey) {
     visit = {
       threadKey: activeThreadKey,
-      followEnd: readTimelinePosition(routeThreadKey)?.atEnd !== false,
+      followEnd: !input.startAtTop && readTimelinePosition(routeThreadKey)?.atEnd !== false,
     };
     setVisit(visit);
   }

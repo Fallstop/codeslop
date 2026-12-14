@@ -1384,6 +1384,17 @@ export function createServerEnvironmentAtoms<R, E>(
       return { ...merged, providers: previousProviders };
     }).pipe(Atom.withLabel(`environment-data:server:config:${environmentId}`));
   });
+  const manageLiveShare = createEnvironmentRpcCommand(runtime, {
+    label: "environment-data:server:guest-share:manage-live",
+    tag: WS_METHODS.liveShare,
+  });
+  const canShareLiveAtom = Atom.family((environmentId: EnvironmentId) =>
+    Atom.make(
+      (get) =>
+        get(manageLiveShare.permissionAtom(environmentId)) &&
+        get(configValueAtom(environmentId))?.environment.capabilities.liveChatSharing === true,
+    ).pipe(Atom.withLabel(`environment-data:server:can-share-live:${environmentId}`)),
+  );
   const updateStateValueAtom = Atom.family((environmentId: EnvironmentId) =>
     Atom.make((get) =>
       serverUpdateStateForServerVersion(
@@ -2639,6 +2650,8 @@ export function createServerEnvironmentAtoms<R, E>(
       label: "environment-data:server:chat-share:manage",
       tag: WS_METHODS.chatShare,
     }),
+    manageLiveShare,
+    canShareLiveAtom,
     createGuestShare: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:guest-share:create",
       tag: WS_METHODS.guestShareCreate,

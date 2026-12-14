@@ -9754,7 +9754,6 @@
   "c70dfdff2d9df137": "Compartir chat",
   "e09e7634ba27ac6a": "Mis prompts",
   "8b91914f78c56c40": "Markdown",
-  "b1b07eb94ff77e33": "Solo lectura",
   "78fd6b4fbfd33603": "Subagentes",
   "60fb411f62a95d9d": "Multimedia",
   "bb5a5ea74c0d66a4": "Fast y Ultrafast no están disponibles con esta conexión de ChatGPT. Usa un inicio de sesión existente de Codex CLI para las opciones de velocidad que admita tu cuenta.",
@@ -13090,7 +13089,6 @@
   "0f6d03b1323bca27": "Algo salió mal. Vuelve a intentarlo.",
   "7227c80299491e90": "Enviado",
   "480022a9b9a61408": "Este enlace terminó o no es válido",
-  "514428a5026a2e75": "Pide un enlace nuevo al propietario. Cada enlace funciona en un navegador.",
   "df5572b5037fcc00": "Este enlace terminó",
   "b9c414af6d2a3ed0": "El propietario dejó de compartir este hilo.",
   "f6edcb17e2af24fe": "Tu nombre",
@@ -23625,5 +23623,16 @@
       }
     ]
   ],
-  "df402692553d8fd4": "Otra salida"
+  "df402692553d8fd4": "Otra salida",
+  "05c7e16e25edd9fc": "Crear enlace en directo",
+  "e1a4047853086fd5": "Cualquier persona con el enlace puede seguir este chat en directo. No podrá enviar mensajes ni controlar al agente.",
+  "7a90f2676c527536": "Puedes revocar el enlace aquí en cualquier momento.",
+  "a0ee857f3916b57f": "Quienes tengan el enlace verán los mensajes anteriores y futuros, los adjuntos, el razonamiento del agente, la actividad de los subagentes y la salida de los comandos.",
+  "12507239663fc2d4": "El enlace dura 24 horas y funciona mientras este equipo esté conectado.",
+  "be3538d16847b0b9": "Enlace en directo",
+  "8162e7d684a2083e": "HTML",
+  "66ce0aa53d43d069": "Pide un enlace nuevo al propietario.",
+  "956adbd7172d0a8d": "Este enlace ha caducado",
+  "8e0a8344db58061f": "En directo",
+  "99c8405864d09167": "No se pudo acceder al servidor."
 }

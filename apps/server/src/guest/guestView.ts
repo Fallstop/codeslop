@@ -24,7 +24,21 @@ export function guestThreadModel(
 export function guestShareView(
   thread: OrchestrationV2AppThread,
   model: GuestThreadModel,
+  readOnly: boolean,
 ): GuestShareView | null {
+  if (readOnly) {
+    const link = thread.liveShare;
+    return link
+      ? {
+          shareId: link.id,
+          title: thread.title,
+          guestName: null,
+          expiresAt: link.expiresAt,
+          messages: [],
+          model,
+        }
+      : null;
+  }
   const share = thread.guestShare;
   if (!share || share.guestName === null) return null;
   return {

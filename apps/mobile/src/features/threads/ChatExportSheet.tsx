@@ -1,3 +1,4 @@
+import { useAtomValue } from "@effect/atom-react";
 import { useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import { chatExportFile } from "@t3tools/client-runtime/state/chat-export";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
@@ -6,11 +7,13 @@ import {
   type ChatExportFormat,
   type ChatExportOptions,
   type ChatExportPreview,
+  type LiveShareInput,
+  type LiveShareState,
   type ScopedThreadRef,
 } from "@t3tools/contracts";
 import { T, useGT } from "gt-react-native";
 import { useEffect, useState } from "react";
-import { Platform, ScrollView, View } from "react-native";
+import { Platform, ScrollView, Share, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppBar } from "../../components/ui/AppBar";
@@ -22,10 +25,13 @@ import { SegmentedControl } from "../../components/ui/SegmentedControl";
 import { SheetHeader } from "../../components/ui/SheetHeader";
 import { ThemedSwitch } from "../../components/ui/ThemedSwitch";
 import { shareGeneratedAttachment } from "../../lib/attachmentDownload";
+import { useDeadlinePassed } from "../../lib/clock";
 import { tryCopyTextWithHaptic } from "../../lib/copyTextWithHaptic";
 import { NativeStackScreenOptions } from "../../native/StackHeader";
 import { appAtomRegistry } from "../../state/atom-registry";
 import { orchestrationEnvironment } from "../../state/orchestration";
+import { serverEnvironment } from "../../state/server";
+import { environmentThreadDetails } from "../../state/threads";
 import { useEnvironmentScope } from "../../state/session";
 
 export function ChatExportSheet({ route }: StaticScreenProps<ScopedThreadRef>) {
@@ -34,6 +40,8 @@ export function ChatExportSheet({ route }: StaticScreenProps<ScopedThreadRef>) {
   const insets = useSafeAreaInsets();
   const { environmentId, threadId } = route.params;
   const canReadFiles = useEnvironmentScope(environmentId, AuthFilesystemReadScope);
+  const canShareLive = useAtomValue(serverEnvironment.canShareLiveAtom(environmentId));
+  const [section, setSection] = useState<"live" | "file">(canShareLive ? "live" : "file");
   const [format, setFormat] = useState<ChatExportFormat>("prompts");
   const [agents, setAgents] = useState(true);
   const [media, setMedia] = useState(true);
@@ -49,54 +57,75 @@ export function ChatExportSheet({ route }: StaticScreenProps<ScopedThreadRef>) {
       contentContainerClassName="gap-4 px-5 pt-4"
       contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 16) + 8 }}
     >
-      <SegmentedControl<ChatExportFormat>
-        size="large"
-        selected={format}
-        options={[
-          { value: "prompts", label: gt`My prompts` },
-          { value: "markdown", label: gt`Markdown` },
-          { value: "html", label: gt`Web page` },
-        ]}
-        onSelect={setFormat}
-      />
-      <Text className="text-sm leading-normal text-foreground-secondary">
-        {format === "prompts"
-          ? gt`Your text prompts in the order you sent them.`
-          : format === "markdown"
-            ? gt`Messages and plans as Markdown. Attachments are listed by name.`
-            : gt`A read-only HTML file. This copy won’t update with the chat.`}
-      </Text>
-      {format !== "prompts" ? (
-        <View className="gap-3">
-          <View className="flex-row items-center justify-between">
-            <Text className="text-base text-foreground">
-              <T>Subagents</T>
-            </Text>
-            <ThemedSwitch
-              value={agents}
-              accessibilityLabel={gt`Subagents`}
-              onValueChange={setAgents}
-            />
-          </View>
-          {format === "html" && canReadFiles ? (
-            <View className="flex-row items-center justify-between">
-              <Text className="text-base text-foreground">
-                <T>Media</T>
-              </Text>
-              <ThemedSwitch value={media} accessibilityLabel={gt`Media`} onValueChange={setMedia} />
+      {canShareLive ? (
+        <SegmentedControl<"live" | "file">
+          size="large"
+          selected={section}
+          options={[
+            { value: "live", label: gt`Live link` },
+            { value: "file", label: gt`Export file` },
+          ]}
+          onSelect={setSection}
+        />
+      ) : null}
+      {canShareLive && section === "live" ? (
+        <LiveLink threadRef={route.params} />
+      ) : (
+        <>
+          <SegmentedControl<ChatExportFormat>
+            size="large"
+            selected={format}
+            options={[
+              { value: "prompts", label: gt`My prompts` },
+              { value: "markdown", label: gt`Markdown` },
+              { value: "html", label: gt`Web page` },
+            ]}
+            onSelect={setFormat}
+          />
+          <Text className="text-sm leading-normal text-foreground-secondary">
+            {format === "prompts"
+              ? gt`Your text prompts in the order you sent them.`
+              : format === "markdown"
+                ? gt`Messages and plans as Markdown. Attachments are listed by name.`
+                : gt`A read-only HTML file. This copy won’t update with the chat.`}
+          </Text>
+          {format !== "prompts" ? (
+            <View className="gap-3">
+              <View className="flex-row items-center justify-between">
+                <Text className="text-base text-foreground">
+                  <T>Subagents</T>
+                </Text>
+                <ThemedSwitch
+                  value={agents}
+                  accessibilityLabel={gt`Subagents`}
+                  onValueChange={setAgents}
+                />
+              </View>
+              {format === "html" && canReadFiles ? (
+                <View className="flex-row items-center justify-between">
+                  <Text className="text-base text-foreground">
+                    <T>Media</T>
+                  </Text>
+                  <ThemedSwitch
+                    value={media}
+                    accessibilityLabel={gt`Media`}
+                    onValueChange={setMedia}
+                  />
+                </View>
+              ) : null}
             </View>
           ) : null}
-        </View>
-      ) : null}
-      <FilePreview
-        key={`${format}-${includeSubagents}-${includeMedia}-${revision}`}
-        environmentId={environmentId}
-        threadId={threadId}
-        format={format}
-        includeSubagents={includeSubagents}
-        includeMedia={includeMedia}
-        retry={() => setRevision(revision + 1)}
-      />
+          <FilePreview
+            key={`${format}-${includeSubagents}-${includeMedia}-${revision}`}
+            environmentId={environmentId}
+            threadId={threadId}
+            format={format}
+            includeSubagents={includeSubagents}
+            includeMedia={includeMedia}
+            retry={() => setRevision(revision + 1)}
+          />
+        </>
+      )}
     </ScrollView>
   );
   const title = gt`Share chat`;
@@ -113,6 +142,135 @@ export function ChatExportSheet({ route }: StaticScreenProps<ScopedThreadRef>) {
       <AppBar sheet title={title} hideBottomBorder onBack={close} />
       <ScreenContent>{content}</ScreenContent>
     </View>
+  );
+}
+
+function LiveLink({ threadRef }: { threadRef: ScopedThreadRef }) {
+  const linkId = useAtomValue(
+    environmentThreadDetails.quietThreadAtom(threadRef),
+    (thread) => thread?.projection.thread.liveShare?.id,
+  );
+  return <LiveLinkControls key={linkId} {...threadRef} />;
+}
+
+function LiveLinkControls({ environmentId, threadId }: ScopedThreadRef) {
+  const gt = useGT();
+  const [state, setState] = useState<LiveShareState | null>();
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const expired = useDeadlinePassed(state?.current ? Date.parse(state.current.expiresAt) : null);
+  const current = expired ? null : state?.current;
+  const url = current?.url;
+  const update = async (action: LiveShareInput["action"]) => {
+    if (busy) return;
+    setBusy(true);
+    setCopied(false);
+    const result = await runAtomCommand(
+      appAtomRegistry,
+      serverEnvironment.manageLiveShare,
+      { environmentId, input: { threadId, action } },
+      { reportFailure: false },
+    );
+    setBusy(false);
+    setState(result._tag === "Success" ? result.value : null);
+  };
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the link may have been revoked on another device while this sheet was closed
+  useEffect(() => {
+    const controller = new AbortController();
+    void runAtomCommand(
+      appAtomRegistry,
+      serverEnvironment.manageLiveShare,
+      { environmentId, input: { threadId, action: { _tag: "status" } } },
+      { signal: controller.signal, reportFailure: false },
+    ).then((result) => {
+      if (!controller.signal.aborted) setState(result._tag === "Success" ? result.value : null);
+    });
+    return () => controller.abort();
+  }, [environmentId, threadId]);
+
+  return (
+    <>
+      <View className="gap-2 rounded-2xl border border-input-border bg-input px-4 py-3">
+        <Text className="text-base font-semibold text-foreground">{gt`Read-only for 24 hours`}</Text>
+        <Text className="text-sm leading-normal text-foreground-secondary">{gt`Viewers see past and future messages, attachments, agent reasoning, subagent activity, and command output.`}</Text>
+        <Text className="text-sm leading-normal text-foreground-secondary">{gt`Keep this host online. You can revoke the link here at any time.`}</Text>
+      </View>
+      {state === null ? (
+        <>
+          <Text className="text-sm leading-normal text-foreground-secondary">{gt`Could not update the link.`}</Text>
+          <Button
+            size="large"
+            label={gt`Try again`}
+            disabled={busy}
+            onPress={() => void update({ _tag: "status" })}
+          />
+        </>
+      ) : null}
+      {state?.availability !== "available" && state ? (
+        <Text className="text-sm leading-normal text-foreground-secondary">
+          {state.availability === "disabled"
+            ? gt`To create a link, turn on Guest links in Settings → Labs.`
+            : gt`Connect this host to Slop Connect to create a link.`}
+        </Text>
+      ) : null}
+      {current ? (
+        <Text className="text-sm leading-normal text-foreground-secondary">{gt`Expires ${{ time: new Date(current.expiresAt).toLocaleString() }}`}</Text>
+      ) : null}
+      {url ? (
+        <View className="flex-row gap-3">
+          <View className="flex-1">
+            <Button
+              size="large"
+              fullWidth
+              icon={copied ? "checkmark" : "doc.on.doc"}
+              label={copied ? gt`Copied` : gt`Copy link`}
+              disabled={busy}
+              onPress={() =>
+                void tryCopyTextWithHaptic(url, { target: "guest link" }).then((ok) => {
+                  if (ok) setCopied(true);
+                  else Dialog.alert(gt`Copy failed`);
+                })
+              }
+            />
+          </View>
+          <View className="flex-1">
+            <Button
+              size="large"
+              tone="primary"
+              fullWidth
+              icon="square.and.arrow.up"
+              label={gt`Share`}
+              disabled={busy}
+              onPress={() =>
+                void Share.share(Platform.OS === "ios" ? { url } : { message: url }).catch(() =>
+                  Dialog.alert(gt`Could not share link`),
+                )
+              }
+            />
+          </View>
+        </View>
+      ) : state?.availability === "available" ? (
+        <Button
+          size="large"
+          tone="primary"
+          fullWidth
+          icon="link"
+          label={current ? gt`Replace link` : gt`Create live link`}
+          disabled={busy}
+          onPress={() => void update({ _tag: "create", replaces: current?.id ?? null })}
+        />
+      ) : null}
+      {current ? (
+        <Button
+          size="large"
+          tone="text"
+          fullWidth
+          label={gt`Revoke link`}
+          disabled={busy}
+          onPress={() => void update({ _tag: "revoke", id: current.id })}
+        />
+      ) : null}
+    </>
   );
 }
 

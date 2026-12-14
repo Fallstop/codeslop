@@ -372,6 +372,7 @@ export const layer: Layer.Layer<ProjectionMaintenanceV2, never, SqlClient.SqlCli
               AND json_extract(payload_json, '$.title') IS NOT ${DELETED_THREAD_TITLE}
           )`,
                 sql`json_type(thread.payload_json, '$.guestShare') IS NOT NULL`,
+                sql`json_type(thread.payload_json, '$.liveShare') IS NOT NULL`,
                 // An interrupted pass leaves events the purge does not keep.
                 sql`EXISTS (
                   SELECT 1 FROM orchestration_events
@@ -430,14 +431,14 @@ export const layer: Layer.Layer<ProjectionMaintenanceV2, never, SqlClient.SqlCli
           WHERE thread_id = ${threadId} AND deleted_at IS NOT NULL
         )`;
         const tombstone = sql`(
-          SELECT json_remove(json_set(payload_json, '$.title', ${DELETED_THREAD_TITLE}), '$.guestShare')
+          SELECT json_remove(json_set(payload_json, '$.title', ${DELETED_THREAD_TITLE}), '$.guestShare', '$.liveShare')
           FROM orchestration_v2_projection_threads WHERE thread_id = ${threadId}
         )`;
         yield* sql`
           UPDATE orchestration_events
           SET payload_json = json_remove(
             json_set(payload_json, '$.title', ${DELETED_THREAD_TITLE}),
-            '$.guestShare'
+            '$.guestShare', '$.liveShare'
           )
           WHERE application_event_version = 2
             AND aggregate_kind = 'thread'

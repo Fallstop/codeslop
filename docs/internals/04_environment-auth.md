@@ -48,9 +48,12 @@ model.
 - **Guest links are not sessions.** [GuestShareService](../../apps/server/src/guest/GuestShareService.ts)
   issues HMAC tokens bound to one share in the thread projection—never `SessionStore` rows—so no
   RPC, WebSocket, or MCP route can accept one. Closing, replacing, or archiving the share revokes
-  every token. Guest routes also require T3 Connect to still serve the link's hostname (never rely
-  on the request `Host` header alone).
-- **A read-only chat link grants access to one frozen HTML document.** [ChatShareService](../../apps/server/src/guest/ChatShareService.ts)
+  every token for that share. A reusable viewer link and a single-use guest invitation can coexist.
+  They have independent IDs and signature domains. The signed viewer identity is read-only on
+  every route, including before upload parsing. Never infer permission to submit from the
+  guest who happens to be present on the same thread. Guest routes require T3 Connect to still
+  serve the link's hostname.
+- **A snapshot link grants access to one frozen HTML document.** [ChatShareService](../../apps/server/src/guest/ChatShareService.ts)
   signs it with a separate key. The server renders the document again and compares it to the digest
   reviewed by the sharer before publishing. Never accept client HTML or rebuild a shared page from
   live history on a recipient's request. A later message or a changed file could expose new data.

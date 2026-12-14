@@ -9797,7 +9797,6 @@
   "c70dfdff2d9df137": "Compartilhar conversa",
   "e09e7634ba27ac6a": "Meus prompts",
   "8b91914f78c56c40": "Markdown",
-  "b1b07eb94ff77e33": "Somente leitura",
   "78fd6b4fbfd33603": "Subagentes",
   "60fb411f62a95d9d": "Mídia",
   "bb5a5ea74c0d66a4": "Fast e Ultrafast não estão disponíveis com esta conexão do ChatGPT. Use um login existente do Codex CLI para as opções de velocidade que sua conta permite.",
@@ -13135,7 +13134,6 @@
   "0f6d03b1323bca27": "Algo deu errado. Tente novamente.",
   "7227c80299491e90": "Enviada",
   "480022a9b9a61408": "Este link expirou ou não é válido",
-  "514428a5026a2e75": "Peça um novo link ao proprietário. Cada link funciona em um navegador.",
   "df5572b5037fcc00": "Este link expirou",
   "b9c414af6d2a3ed0": "O proprietário parou de compartilhar esta thread.",
   "f6edcb17e2af24fe": "Seu nome",
@@ -23641,5 +23639,16 @@
       }
     ]
   ],
-  "df402692553d8fd4": "Outras saídas"
+  "df402692553d8fd4": "Outras saídas",
+  "05c7e16e25edd9fc": "Criar link ao vivo",
+  "e1a4047853086fd5": "Qualquer pessoa com o link pode acompanhar esta conversa ao vivo. Não é possível enviar mensagens nem controlar o agente.",
+  "7a90f2676c527536": "Você pode revogar o link aqui a qualquer momento.",
+  "a0ee857f3916b57f": "Quem tiver o link verá as mensagens anteriores e futuras, os anexos, o raciocínio do agente, a atividade dos subagentes e a saída dos comandos.",
+  "12507239663fc2d4": "O link vale por 24 horas e funciona enquanto este host estiver online.",
+  "be3538d16847b0b9": "Link ao vivo",
+  "8162e7d684a2083e": "HTML",
+  "66ce0aa53d43d069": "Peça um novo link ao proprietário.",
+  "956adbd7172d0a8d": "Este link expirou",
+  "8e0a8344db58061f": "Ao vivo",
+  "99c8405864d09167": "Não foi possível acessar o servidor."
 }

@@ -18,6 +18,7 @@ export type GuestShareCommand = Extract<
   {
     readonly type:
       | "thread.guest-share.open"
+      | "thread.guest-share.set-live"
       | "thread.guest-share.redeem"
       | "thread.guest-share.close"
       | "thread.guest-message.submit"
@@ -111,6 +112,14 @@ export function decideGuestShareCommand(input: {
     Result.succeed({ ...thread, guestShare, updatedAt: now });
 
   switch (command.type) {
+    case "thread.guest-share.set-live": {
+      if (thread.archivedAt !== null) return Result.fail("Archived threads cannot be shared.");
+      const current = thread.liveShare;
+      const activeId =
+        current && Date.parse(current.expiresAt) > DateTime.toEpochMillis(now) ? current.id : null;
+      if (activeId !== command.replaces) return Result.fail(GUEST_FAILURE.inactive);
+      return Result.succeed({ ...thread, liveShare: command.share, updatedAt: now });
+    }
     case "thread.guest-share.open": {
       if (thread.archivedAt !== null) return Result.fail("Archived threads cannot be shared.");
       if (share?.messages.some((message) => message.status === "pending")) {

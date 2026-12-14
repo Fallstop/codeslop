@@ -223,6 +223,43 @@ describe("GuestPage", () => {
     await expect.element(screen.getByLabelText("Model: GPT-5.4")).toBeVisible();
   });
 
+  it("lets a viewer retry a host outage, then removes the read-only timeline on revocation", async () => {
+    using _page = visit(`/guest?share=${SHARE_ID}`);
+    let online = false;
+    using _session = vi
+      .spyOn(window, "fetch")
+      .mockImplementation(async () => new Response(null, { status: online ? 204 : 502 }));
+    const sources: EventTarget[] = [];
+    const events = opening([run("run-1", 1, "completed")], items).map((event): GuestStreamEvent =>
+      event.type === "view"
+        ? {
+            type: "view",
+            view: { ...view, guestName: null, expiresAt: "2099-10-24T10:00:00.000Z" },
+          }
+        : event,
+    );
+    using _stream = vi
+      .spyOn(window, "EventSource")
+      .mockImplementation(fakeEventSource(events, sources) as never);
+    await using screen = await render(<GuestPage />);
+    await expect.element(screen.getByText("Could not reach the server.")).toBeVisible();
+    online = true;
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await expect.element(screen.getByText("All checks pass.")).toBeVisible();
+    await expect.element(screen.getByText("Read-only")).toBeVisible();
+    await expect.element(screen.getByRole("status").filter({ hasText: "Live" })).toBeVisible();
+    expect(
+      screen.container.querySelector('textarea, input[type="file"], [contenteditable="true"]'),
+    ).toBeNull();
+    await act(() => {
+      sources
+        .at(-1)!
+        .dispatchEvent(new MessageEvent("message", { data: encodeEvent({ type: "ended" }) }));
+    });
+    await expect.element(screen.getByText("This link has ended")).toBeVisible();
+    expect(screen.container.textContent).not.toContain("All checks pass.");
+  });
+
   it("sends attached files with the message, as form data", async () => {
     using _page = visit(`/guest?share=${SHARE_ID}`);
     using fetchSpy = vi

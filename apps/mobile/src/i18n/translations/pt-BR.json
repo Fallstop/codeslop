@@ -14252,5 +14252,18 @@
   "45fa5f7cada5d246": "Na barra lateral da versão web ou desktop, escolha “Adicionar ao grupo…” ou “Mover para o grupo…” (em “Organizar”, se aparecer). Forks e threads iniciadas pelo agente entram automaticamente. Os subagentes ficam separados.",
   "df402692553d8fd4": "Outras saídas",
   "9f93cd2411723c4a": "Toque e segure uma thread. Escolha “Mais” → “Adicionar ao grupo” ou, se já estiver em um grupo, “Mais” → “Grupo”. Forks e threads iniciadas pelo agente entram automaticamente. Os subagentes ficam separados.",
-  "3842b7c563d94e76": "Toque e segure uma thread. Em “Mais” e depois “Organizar”, se aparecer, escolha “Adicionar ao grupo” ou “Mover para o grupo”. Forks e threads iniciadas pelo agente entram automaticamente. Os subagentes ficam separados."
+  "3842b7c563d94e76": "Toque e segure uma thread. Em “Mais” e depois “Organizar”, se aparecer, escolha “Adicionar ao grupo” ou “Mover para o grupo”. Forks e threads iniciadas pelo agente entram automaticamente. Os subagentes ficam separados.",
+  "3ce48388a8065646": "Link ao vivo",
+  "6cbaeff8f87672fa": "Exportar arquivo",
+  "199cbf2141c69efc": "Somente leitura por 24 horas",
+  "90e5513743a46b36": "Quem tiver o link verá as mensagens anteriores e futuras, os anexos, o raciocínio do agente, a atividade dos subagentes e a saída dos comandos.",
+  "72c1ea012c21dc16": "Mantenha este host online. Você pode revogar o link aqui a qualquer momento.",
+  "eeddb0a2002aa47a": "Não foi possível atualizar o link.",
+  "6f0692ee8a340c7f": "Para criar um link, ative os links de convidados em Configurações → Labs.",
+  "4f625a7d6ccbadfc": "Conecte este host ao Slop Connect para criar um link.",
+  "19664df1b3a6ccd9": ["Expira em ", ["time"]],
+  "a99d0703887d1c7b": "Substituir link",
+  "05c7e16e25edd9fc": "Criar link ao vivo",
+  "532e5cd68a9b0d41": "Revogar link",
+  "a2c5815b81a6bfb8": "Não foi possível compartilhar o link"
 }

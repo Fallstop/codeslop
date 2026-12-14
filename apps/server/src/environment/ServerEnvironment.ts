@@ -258,6 +258,7 @@ export const make = Effect.gen(function* () {
       threadAutoSettlementScope: true,
       threadRestartContinuation: true,
       chatExport: true,
+      liveChatSharing: true,
       threadMachineHandoff: true,
       projectSettingsOverrides: true,
       projectProviderInstanceOverrides: true,

@@ -9713,7 +9713,6 @@
   "c70dfdff2d9df137": "Dela chatt",
   "e09e7634ba27ac6a": "Mina prompter",
   "8b91914f78c56c40": "Markdown",
-  "b1b07eb94ff77e33": "Skrivskyddad sida",
   "78fd6b4fbfd33603": "Underagenter",
   "60fb411f62a95d9d": "Medier",
   "bb5a5ea74c0d66a4": "Snabb och Ultrasnabb är inte tillgängliga med den här ChatGPT-anslutningen. Använd en befintlig Codex CLI-inloggning för de hastighetsalternativ ditt konto stöder.",
@@ -13047,7 +13046,6 @@
   "0f6d03b1323bca27": "Något gick fel. Försök igen.",
   "7227c80299491e90": "Skickat",
   "480022a9b9a61408": "Den här länken har upphört eller är ogiltig",
-  "514428a5026a2e75": "Be ägaren om en ny länk. Varje länk fungerar i en webbläsare.",
   "df5572b5037fcc00": "Den här länken har upphört",
   "b9c414af6d2a3ed0": "Ägaren har slutat dela den här tråden.",
   "f6edcb17e2af24fe": "Ditt namn",
@@ -23477,5 +23475,16 @@
       }
     ]
   ],
-  "df402692553d8fd4": "Övriga utdata"
+  "df402692553d8fd4": "Övriga utdata",
+  "05c7e16e25edd9fc": "Skapa livelänk",
+  "e1a4047853086fd5": "Alla som har länken kan följa chatten i realtid. De kan inte skicka meddelanden eller styra agenten.",
+  "7a90f2676c527536": "Du kan när som helst återkalla länken här.",
+  "a0ee857f3916b57f": "De som har länken ser tidigare och kommande meddelanden, bilagor, agentens resonemang, underagenternas aktivitet och utdata från kommandon.",
+  "12507239663fc2d4": "Länken gäller i 24 timmar och fungerar så länge värddatorn är online.",
+  "be3538d16847b0b9": "Livelänk",
+  "8162e7d684a2083e": "HTML",
+  "66ce0aa53d43d069": "Be ägaren om en ny länk.",
+  "956adbd7172d0a8d": "Länken har gått ut",
+  "8e0a8344db58061f": "Live",
+  "99c8405864d09167": "Kunde inte nå servern."
 }

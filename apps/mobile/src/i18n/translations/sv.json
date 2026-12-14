@@ -14125,5 +14125,18 @@
   "45fa5f7cada5d246": "På webben eller i skrivbordsappen väljer du ”Lägg till i grupp…” eller ”Flytta till grupp…” i sidofältet (under ”Organisera” om det visas). Förgreningar och trådar som agenten startar läggs till automatiskt. Subagenter hålls åtskilda.",
   "df402692553d8fd4": "Övriga utdata",
   "9f93cd2411723c4a": "Tryck länge på en tråd. Välj ”Mer” → ”Lägg till i grupp” eller ”Mer” → ”Grupp” om tråden redan ingår i en grupp. Förgreningar och trådar som agenten startar läggs till automatiskt. Subagenter hålls åtskilda.",
-  "3842b7c563d94e76": "Tryck länge på en tråd. Öppna ”Mer” och sedan ”Organisera” om det visas. Välj ”Lägg till i grupp” eller ”Flytta till grupp”. Förgreningar och trådar som agenten startar läggs till automatiskt. Subagenter hålls åtskilda."
+  "3842b7c563d94e76": "Tryck länge på en tråd. Öppna ”Mer” och sedan ”Organisera” om det visas. Välj ”Lägg till i grupp” eller ”Flytta till grupp”. Förgreningar och trådar som agenten startar läggs till automatiskt. Subagenter hålls åtskilda.",
+  "3ce48388a8065646": "Livelänk",
+  "6cbaeff8f87672fa": "Exportera fil",
+  "199cbf2141c69efc": "Skrivskyddad i 24 timmar",
+  "90e5513743a46b36": "De som har länken ser tidigare och kommande meddelanden, bilagor, agentens resonemang, underagenternas aktivitet och utdata från kommandon.",
+  "72c1ea012c21dc16": "Håll värddatorn online. Du kan när som helst återkalla länken här.",
+  "eeddb0a2002aa47a": "Det gick inte att uppdatera länken.",
+  "6f0692ee8a340c7f": "Aktivera gästlänkar i Inställningar → Labs för att skapa en länk.",
+  "4f625a7d6ccbadfc": "Anslut värden till Slop Connect för att skapa en länk.",
+  "19664df1b3a6ccd9": ["Upphör ", ["time"]],
+  "a99d0703887d1c7b": "Ersätt länk",
+  "05c7e16e25edd9fc": "Skapa livelänk",
+  "532e5cd68a9b0d41": "Återkalla länk",
+  "a2c5815b81a6bfb8": "Det gick inte att dela länken"
 }

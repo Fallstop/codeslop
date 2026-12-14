@@ -102,6 +102,7 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [ORCHESTRATION_V2_WS_METHODS.forceStopThread]: AuthOrchestrationOperateScope,
   // A guest link hands thread access to someone outside, like a pairing link.
   [WS_METHODS.chatShare]: AuthAccessWriteScope,
+  [WS_METHODS.liveShare]: AuthAccessWriteScope,
   [WS_METHODS.guestShareCreate]: AuthAccessWriteScope,
   [WS_METHODS.peerLinksLink]: AuthAccessWriteScope,
   [WS_METHODS.peerLinksUnlink]: AuthAccessWriteScope,
@@ -144,8 +145,8 @@ export function clientRpcRequiredScopes(
     const held = mcpClientScopes(decodeLinkPairing(input).access);
     return [AuthAccessWriteScope, ...held];
   }
-  // A snapshot link can expose embedded media, including files from the host.
-  if (method === WS_METHODS.chatShare) {
+  // Both kinds of chat link can expose embedded media, including files from the host.
+  if (method === WS_METHODS.chatShare || method === WS_METHODS.liveShare) {
     return [AuthAccessWriteScope, AuthOrchestrationReadScope, AuthFilesystemReadScope];
   }
   if (method === WS_METHODS.guestShareCreate) {

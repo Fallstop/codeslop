@@ -3310,6 +3310,7 @@ export const layerWsRpc = (
             Effect.andThen(scheduledTasks.rotateWebhookToken(input)),
           ),
         [WS_METHODS.chatShare]: (input) => chatShares.manage(input),
+        [WS_METHODS.liveShare]: (input) => guestShares.manageLive(input),
         [WS_METHODS.guestShareCreate]: (input) =>
           Effect.annotateCurrentSpan({ "orchestration_v2.thread_id": input.threadId }).pipe(
             Effect.andThen(guestShares.create(input)),

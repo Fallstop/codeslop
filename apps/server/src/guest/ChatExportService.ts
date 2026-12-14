@@ -17,47 +17,12 @@ import {
 } from "../orchestration-v2/ThreadManagementService.ts";
 import { chatTranscript, chatMarkdown } from "./chatExport.ts";
 import { chatPageParts, mediaMarkup, type ChatMediaSource } from "./chatExportPage.ts";
-import { guestHostImageType, matchesImageSignature } from "./guestAttachments.ts";
+import { guestHostMediaType, isChatMedia } from "./guestAttachments.ts";
 
 const MAX_TEXT_BYTES = 8 * 1024 * 1024;
 const MAX_MEDIA_BYTES = 32 * 1024 * 1024;
 const MAX_MEDIA_READS = 512;
 const MAX_ENTRIES = 10_000;
-
-const MEDIA_TYPES = new Map([
-  ["mp4", "video/mp4"],
-  ["mov", "video/quicktime"],
-  ["webm", "video/webm"],
-  ["mp3", "audio/mpeg"],
-  ["m4a", "audio/mp4"],
-  ["ogg", "audio/ogg"],
-  ["wav", "audio/wav"],
-  ["flac", "audio/flac"],
-]);
-
-function isChatMedia(mime: string, bytes: Uint8Array) {
-  const head = Buffer.from(bytes.subarray(0, 12)).toString("latin1");
-  switch (mime) {
-    case "video/mp4":
-    case "video/quicktime":
-    case "audio/mp4":
-      return head.slice(4, 8) === "ftyp";
-    case "video/webm":
-    case "audio/webm":
-      return head.startsWith("\x1a\x45\xdf\xa3");
-    case "audio/wav":
-    case "audio/x-wav":
-      return head.startsWith("RIFF") && head.slice(8) === "WAVE";
-    case "audio/ogg":
-      return head.startsWith("OggS");
-    case "audio/flac":
-      return head.startsWith("fLaC");
-    case "audio/mpeg":
-      return head.startsWith("ID3") || (bytes[0] === 0xff && ((bytes[1] ?? 0) & 0xe0) === 0xe0);
-    default:
-      return matchesImageSignature(mime, bytes);
-  }
-}
 
 const make = Effect.gen(function* () {
   const threads = yield* ThreadManagementService;
@@ -77,7 +42,7 @@ const make = Effect.gen(function* () {
       const mime =
         source.type === "attachment"
           ? source.file.mimeType.toLowerCase()
-          : (guestHostImageType(path) ?? MEDIA_TYPES.get(path.split(".").at(-1)!.toLowerCase()));
+          : guestHostMediaType(path);
       if (!mime || !/^(image|audio|video)\//.test(mime)) return null;
       const stat = yield* fs.stat(path);
       if (stat.type !== "File" || Number(stat.size) > remaining || !stat.size) return null;

@@ -14309,5 +14309,18 @@
   "45fa5f7cada5d246": "Dans la barre latérale sur le web ou sur ordinateur, choisissez « Ajouter à un groupe… » ou « Déplacer vers un groupe… » (sous « Organiser » si présent). Les forks et les fils lancés par l’agent rejoignent automatiquement le groupe. Les sous-agents restent à part.",
   "df402692553d8fd4": "Autre sortie",
   "9f93cd2411723c4a": "Appuyez longuement sur un fil. Choisissez « Plus » → « Ajouter au groupe » ou, s’il est déjà groupé, « Plus » → « Groupe ». Les forks et les fils lancés par l’agent rejoignent automatiquement le groupe. Les sous-agents restent à part.",
-  "3842b7c563d94e76": "Appuyez longuement sur un fil. Dans « Plus » puis « Organiser » si présent, choisissez « Ajouter au groupe » ou « Déplacer vers le groupe ». Les forks et les fils lancés par l’agent rejoignent automatiquement le groupe. Les sous-agents restent à part."
+  "3842b7c563d94e76": "Appuyez longuement sur un fil. Dans « Plus » puis « Organiser » si présent, choisissez « Ajouter au groupe » ou « Déplacer vers le groupe ». Les forks et les fils lancés par l’agent rejoignent automatiquement le groupe. Les sous-agents restent à part.",
+  "3ce48388a8065646": "Lien en direct",
+  "6cbaeff8f87672fa": "Exporter un fichier",
+  "199cbf2141c69efc": "Lecture seule pendant 24 heures",
+  "90e5513743a46b36": "Les lecteurs voient les messages passés et à venir, les pièces jointes, le raisonnement de l’agent, l’activité des sous-agents et la sortie des commandes.",
+  "72c1ea012c21dc16": "Gardez cet hôte en ligne. Vous pouvez révoquer le lien ici à tout moment.",
+  "eeddb0a2002aa47a": "Impossible de mettre à jour le lien.",
+  "6f0692ee8a340c7f": "Pour créer un lien, activez les liens invités dans Paramètres → Labs.",
+  "4f625a7d6ccbadfc": "Connectez cet hôte à Slop Connect pour créer un lien.",
+  "19664df1b3a6ccd9": ["Expire le ", ["time"]],
+  "a99d0703887d1c7b": "Remplacer le lien",
+  "05c7e16e25edd9fc": "Créer un lien en direct",
+  "532e5cd68a9b0d41": "Révoquer le lien",
+  "a2c5815b81a6bfb8": "Impossible de partager le lien"
 }

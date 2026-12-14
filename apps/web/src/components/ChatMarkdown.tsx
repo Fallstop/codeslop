@@ -1855,15 +1855,24 @@ const CHAT_MARKDOWN_COMPONENTS = {
     const copyMarkdown = markdownImageCopy(altText, srcString, authoredTitle);
     const { className, style: _style, width, height, ...imageProps } = props;
     const authoredSizeStyle = authoredImageSizeStyle(width, height);
-    const imageSource = classifyMarkdownImageSource(classifiedSrc, imageBaseDir ?? cwd);
+    const hostImageUrl = use(HostImageUrlContext);
+    // Guest pages leave relative paths relative. Only the host knows the workspace root.
+    const imageSource = classifyMarkdownImageSource(
+      classifiedSrc,
+      imageBaseDir ?? cwd ?? (hostImageUrl ? "." : undefined),
+    );
     const mediaKind = mediaKindFromPath(classifiedSrc);
+    const hostSrc =
+      imageSource._tag === "WorkspaceFile" && mediaKind
+        ? hostImageUrl?.(imageSource.path, mediaKind)
+        : null;
     if (mediaKind === "audio") {
       const filePath = imageSource._tag === "WorkspaceFile" ? imageSource.path : null;
       const name =
         (filePath ?? classifiedSrc.split(/[?#]/, 1)[0] ?? "").split(/[\\/]/).at(-1) ||
         altText ||
         "Audio";
-      if (imageSource._tag !== "Direct" && !(filePath && threadRef)) {
+      if (!hostSrc && imageSource._tag !== "Direct" && !(filePath && threadRef)) {
         return <ChatMarkdownImageFallback alt={altText} copyMarkdown={copyMarkdown} kind="audio" />;
       }
       return (
@@ -1871,20 +1880,22 @@ const CHAT_MARKDOWN_COMPONENTS = {
           key={classifiedSrc}
           name={name}
           copyMarkdown={copyMarkdown}
-          {...(filePath && threadRef
-            ? {
-                environmentId: threadRef.environmentId,
-                resource: {
-                  _tag: "media-file" as const,
-                  threadId: threadRef.threadId,
-                  path: filePath,
-                },
-                onOpen: () => useRightPanelStore.getState().openFile(threadRef, filePath),
-                workspaceMutationId,
-              }
-            : imageSource._tag === "Direct"
-              ? { src: resolveProtocolRelativeMediaUrl(imageSource.uri) }
-              : {})}
+          {...(hostSrc
+            ? { src: hostSrc }
+            : filePath && threadRef
+              ? {
+                  environmentId: threadRef.environmentId,
+                  resource: {
+                    _tag: "media-file" as const,
+                    threadId: threadRef.threadId,
+                    path: filePath,
+                  },
+                  onOpen: () => useRightPanelStore.getState().openFile(threadRef, filePath),
+                  workspaceMutationId,
+                }
+              : imageSource._tag === "Direct"
+                ? { src: resolveProtocolRelativeMediaUrl(imageSource.uri) }
+                : {})}
         />
       );
     }
@@ -1973,9 +1984,17 @@ const CHAT_MARKDOWN_COMPONENTS = {
         />
       );
     }
-    const hostImageUrl = use(HostImageUrlContext);
-    if (imageSource._tag === "WorkspaceFile" && kind === "image" && hostImageUrl !== null) {
-      const hostSrc = hostImageUrl(imageSource.path);
+    if (hostSrc) {
+      if (kind === "video")
+        return (
+          <ChatMarkdownVideo
+            src={hostSrc}
+            alt={altText}
+            copyMarkdown={copyMarkdown}
+            style={authoredSizeStyle}
+            actionsSource={{ kind, name: altText || kind, src: hostSrc }}
+          />
+        );
       return (
         <ChatMarkdownImage
           key={hostSrc}

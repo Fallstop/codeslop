@@ -4,7 +4,7 @@ import {
   isProviderSendTurnSupportedImageMimeType,
 } from "@t3tools/contracts";
 import { splitsSurrogatePair } from "@t3tools/shared/assistantCitations";
-import { markdownDestinationHostPath } from "@t3tools/shared/markdownLinks";
+import { classifyMarkdownImageSource } from "@t3tools/shared/markdownLinks";
 import { chatMarkdownImageSources } from "@t3tools/shared/markdownPipeline";
 import { isAbsolutePath, isNetworkPath } from "@t3tools/shared/path";
 
@@ -50,31 +50,63 @@ const IMAGE_SIGNATURES: Readonly<Record<string, (header: Uint8Array) => boolean>
     startsWith(header, ascii("RIFF")) && startsWith(header, ascii("WEBP"), 8),
 };
 
-export const matchesImageSignature = (mimeType: string, header: Uint8Array) =>
+const matchesImageSignature = (mimeType: string, header: Uint8Array) =>
   IMAGE_SIGNATURES[mimeType]?.(header) === true;
 
-const IMAGE_TYPE_BY_EXTENSION: ReadonlyMap<string, string> = new Map([
+export function isChatMedia(mime: string, bytes: Uint8Array) {
+  const head = Buffer.from(bytes.subarray(0, 12)).toString("latin1");
+  switch (mime) {
+    case "video/mp4":
+    case "video/quicktime":
+    case "audio/mp4":
+      return head.slice(4, 8) === "ftyp";
+    case "video/webm":
+    case "audio/webm":
+      return head.startsWith("\x1a\x45\xdf\xa3");
+    case "audio/wav":
+    case "audio/x-wav":
+      return head.startsWith("RIFF") && head.slice(8) === "WAVE";
+    case "audio/ogg":
+      return head.startsWith("OggS");
+    case "audio/flac":
+      return head.startsWith("fLaC");
+    case "audio/mpeg":
+      return head.startsWith("ID3") || (bytes[0] === 0xff && ((bytes[1] ?? 0) & 0xe0) === 0xe0);
+    default:
+      return matchesImageSignature(mime, bytes);
+  }
+}
+
+const MEDIA_TYPE_BY_EXTENSION: ReadonlyMap<string, string> = new Map([
   ["png", "image/png"],
   ["jpg", "image/jpeg"],
   ["jpeg", "image/jpeg"],
   ["gif", "image/gif"],
   ["webp", "image/webp"],
+  ["mp4", "video/mp4"],
+  ["mov", "video/quicktime"],
+  ["webm", "video/webm"],
+  ["mp3", "audio/mpeg"],
+  ["m4a", "audio/mp4"],
+  ["ogg", "audio/ogg"],
+  ["wav", "audio/wav"],
+  ["flac", "audio/flac"],
 ]);
 
 /**
- * The type of a host image a guest may ask for by path, or null. A network path never qualifies:
+ * The type of a host media a guest may ask for by path, or null. A network path never qualifies:
  * it would make the host reach out to another machine.
  */
-export function guestHostImageType(path: string): string | null {
+export function guestHostMediaType(path: string): string | null {
   if (!isAbsolutePath(path) || isNetworkPath(path)) return null;
-  return IMAGE_TYPE_BY_EXTENSION.get(path.split(".").at(-1)!.toLowerCase()) ?? null;
+  return MEDIA_TYPE_BY_EXTENSION.get(path.split(".").at(-1)!.toLowerCase()) ?? null;
 }
 
 /**
- * Whether an agent reply shows the image at `path`, so the guest already sees it. `imageSources`
+ * Whether an agent reply embeds media at `path`, so the guest already sees it. `imageSources`
  * lets the caller reuse a reply's parse across requests.
  */
-export function repliesShowImage<Reply extends { readonly text: string }>(
+export function repliesShowMedia<Reply extends { readonly text: string }>(
   path: string,
   replies: ReadonlyArray<Reply>,
   imageSources: (reply: Reply) => ReadonlyArray<string> = (reply) =>
@@ -84,7 +116,10 @@ export function repliesShowImage<Reply extends { readonly text: string }>(
   return replies.some(
     (reply) =>
       (reply.text.includes("![") || /<img/i.test(reply.text)) &&
-      imageSources(reply).some((source) => markdownDestinationHostPath(source) === path),
+      imageSources(reply).some((source) => {
+        const media = classifyMarkdownImageSource(source, ".");
+        return media._tag === "WorkspaceFile" && media.path === path;
+      }),
   );
 }
 

@@ -252,6 +252,8 @@ import {
   GuestShareCreateError,
   GuestShareCreateInput,
   GuestShareCreateResult,
+  LiveShareInput,
+  LiveShareState,
 } from "./guestShare.ts";
 import { PullRequestReviewGuideResult } from "./pullRequestReviewGuide.ts";
 import {
@@ -712,6 +714,7 @@ export const WS_METHODS = {
   agentFeedbackAnswerRequest: "agentFeedback.answerRequest",
   chatShare: "chatShare.manage",
   guestShareCreate: "guestShare.create",
+  liveShare: "guestShare.manageLive",
   scheduledTasksListWebhookDeliveries: "scheduledTasks.listWebhookDeliveries",
   scheduledTasksGetWebhookDelivery: "scheduledTasks.getWebhookDelivery",
 
@@ -2699,6 +2702,12 @@ const WsChatShareRpc = Rpc.make(WS_METHODS.chatShare, {
   error: Schema.Union([ChatShareError, EnvironmentAuthorizationError]),
 });
 
+const WsLiveShareRpc = Rpc.make(WS_METHODS.liveShare, {
+  payload: LiveShareInput,
+  success: LiveShareState,
+  error: Schema.Union([GuestShareCreateError, EnvironmentAuthorizationError]),
+});
+
 const WsGuestShareCreateRpc = Rpc.make(WS_METHODS.guestShareCreate, {
   payload: GuestShareCreateInput,
   success: GuestShareCreateResult,
@@ -2770,6 +2779,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsIssueTrackersBindProjectRpc,
   WsChatShareRpc,
   WsGuestShareCreateRpc,
+  WsLiveShareRpc,
   WsServerProbeRpc,
   WsServerGetConfigRpc,
   WsServerRefreshProvidersRpc,

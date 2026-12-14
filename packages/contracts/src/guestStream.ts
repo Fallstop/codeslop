@@ -2,7 +2,10 @@ import * as Schema from "effect/Schema";
 
 import { GuestShareId, IsoDateTime, TrimmedNonEmptyString } from "./baseSchemas.ts";
 import { ThreadGuestMessage } from "./guestShare.ts";
-import { OrchestrationV2ThreadStreamItem } from "./orchestrationV2.ts";
+import {
+  OrchestrationV2ThreadHistoryPage,
+  OrchestrationV2ThreadStreamItem,
+} from "./orchestrationV2.ts";
 import { ProviderDriverKind } from "./providerInstance.ts";
 
 // This lives apart from guestShare.ts because orchestrationV2.ts imports that file.
@@ -22,7 +25,8 @@ export type GuestThreadModel = typeof GuestThreadModel.Type;
 export const GuestShareView = Schema.Struct({
   shareId: GuestShareId,
   title: Schema.String,
-  guestName: TrimmedNonEmptyString,
+  /** Viewers have no identity or ability to propose messages. */
+  guestName: Schema.NullOr(TrimmedNonEmptyString),
   expiresAt: IsoDateTime,
   messages: Schema.Array(ThreadGuestMessage),
   model: GuestThreadModel,
@@ -36,7 +40,12 @@ export type GuestShareView = typeof GuestShareView.Type;
  */
 export const GuestStreamEvent = Schema.Union([
   Schema.Struct({ type: Schema.Literal("view"), view: GuestShareView }),
-  Schema.Struct({ type: Schema.Literal("thread"), item: OrchestrationV2ThreadStreamItem }),
+  Schema.Struct({
+    type: Schema.Literal("thread"),
+    item: OrchestrationV2ThreadStreamItem,
+    /** Viewers start here when the live snapshot only holds the end of a longer chat. */
+    beginning: Schema.optionalKey(OrchestrationV2ThreadHistoryPage),
+  }),
   Schema.Struct({ type: Schema.Literal("ended") }),
 ]);
 export type GuestStreamEvent = typeof GuestStreamEvent.Type;

@@ -9834,7 +9834,6 @@
   "c70dfdff2d9df137": "Chat teilen",
   "e09e7634ba27ac6a": "Meine Prompts",
   "8b91914f78c56c40": "Markdown",
-  "b1b07eb94ff77e33": "Schreibgeschützte Seite",
   "78fd6b4fbfd33603": "Subagenten",
   "60fb411f62a95d9d": "Medien",
   "bb5a5ea74c0d66a4": "Fast und Ultrafast sind mit dieser ChatGPT-Verbindung nicht verfügbar. Verwende ein vorhandenes Codex-CLI-Login für die Geschwindigkeitsoptionen, die dein Konto unterstützt.",
@@ -13215,7 +13214,6 @@
   "0f6d03b1323bca27": "Etwas ist schiefgelaufen. Versuche es erneut.",
   "7227c80299491e90": "Gesendet",
   "480022a9b9a61408": "Dieser Link ist abgelaufen oder ungültig",
-  "514428a5026a2e75": "Bitte den Besitzer um einen neuen Link. Jeder Link funktioniert in einem Browser.",
   "df5572b5037fcc00": "Dieser Link ist abgelaufen",
   "b9c414af6d2a3ed0": "Der Besitzer hat die Freigabe dieses Threads beendet.",
   "f6edcb17e2af24fe": "Dein Name",
@@ -23687,5 +23685,16 @@
       }
     ]
   ],
-  "df402692553d8fd4": "Sonstige Ausgabe"
+  "df402692553d8fd4": "Sonstige Ausgabe",
+  "05c7e16e25edd9fc": "Live-Link erstellen",
+  "e1a4047853086fd5": "Alle mit dem Link können diesen Chat live verfolgen. Sie können keine Nachrichten senden oder den Agenten steuern.",
+  "7a90f2676c527536": "Du kannst den Link hier jederzeit widerrufen.",
+  "a0ee857f3916b57f": "Für alle mit dem Link sind bisherige und künftige Nachrichten, Anhänge, Überlegungen des Agenten, Aktivitäten von Unteragenten und Befehlsausgaben sichtbar.",
+  "12507239663fc2d4": "Der Link gilt 24 Stunden und funktioniert, solange dieser Host online ist.",
+  "be3538d16847b0b9": "Live-Link",
+  "8162e7d684a2083e": "HTML",
+  "66ce0aa53d43d069": "Bitte den Eigentümer um einen neuen Link.",
+  "956adbd7172d0a8d": "Dieser Link ist abgelaufen",
+  "8e0a8344db58061f": "Live",
+  "99c8405864d09167": "Der Server ist nicht erreichbar."
 }

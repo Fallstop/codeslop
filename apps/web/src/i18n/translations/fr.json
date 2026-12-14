@@ -9819,7 +9819,6 @@
   "c70dfdff2d9df137": "Partager le chat",
   "e09e7634ba27ac6a": "Mes prompts",
   "8b91914f78c56c40": "Markdown",
-  "b1b07eb94ff77e33": "Lecture seule",
   "78fd6b4fbfd33603": "Sous-agents",
   "60fb411f62a95d9d": "Médias",
   "bb5a5ea74c0d66a4": "Fast et Ultrafast ne sont pas disponibles avec cette connexion ChatGPT. Utilisez une connexion Codex CLI existante pour les options de vitesse prises en charge par votre compte.",
@@ -13173,7 +13172,6 @@
   "0f6d03b1323bca27": "Une erreur s’est produite. Réessayez.",
   "7227c80299491e90": "Envoyé",
   "480022a9b9a61408": "Ce lien a expiré ou n’est pas valide",
-  "514428a5026a2e75": "Demandez un nouveau lien au propriétaire. Chaque lien fonctionne dans un seul navigateur.",
   "df5572b5037fcc00": "Ce lien a expiré",
   "b9c414af6d2a3ed0": "Le propriétaire a arrêté de partager ce fil.",
   "f6edcb17e2af24fe": "Votre nom",
@@ -23736,5 +23734,16 @@
       }
     ]
   ],
-  "df402692553d8fd4": "Autre sortie"
+  "df402692553d8fd4": "Autre sortie",
+  "05c7e16e25edd9fc": "Créer un lien en direct",
+  "e1a4047853086fd5": "Toute personne disposant du lien peut suivre cette discussion en direct. Elle ne peut ni envoyer de messages ni contrôler l’agent.",
+  "7a90f2676c527536": "Vous pouvez révoquer le lien ici à tout moment.",
+  "a0ee857f3916b57f": "Les lecteurs voient les messages passés et à venir, les pièces jointes, le raisonnement de l’agent, l’activité des sous-agents et la sortie des commandes.",
+  "12507239663fc2d4": "Le lien est valable 24 heures et fonctionne tant que cet hôte est en ligne.",
+  "be3538d16847b0b9": "Lien en direct",
+  "8162e7d684a2083e": "HTML",
+  "66ce0aa53d43d069": "Demandez un nouveau lien au propriétaire.",
+  "956adbd7172d0a8d": "Ce lien a expiré",
+  "8e0a8344db58061f": "En direct",
+  "99c8405864d09167": "Impossible de joindre le serveur."
 }

@@ -40,6 +40,7 @@ const ignore = () => {};
 export function ReadOnlyThreadTimeline(props: {
   /** Keys the list. It holds no ":" so the timeline finds no environment thread behind it. */
   readonly threadKey: string;
+  readonly startAtTop?: boolean;
   readonly projection: OrchestrationV2ThreadProjection;
   readonly historyControls: MessagesTimelineHistoryControls | undefined;
   /** Where expanded rows read an item's detail. */
@@ -83,6 +84,7 @@ export function ReadOnlyThreadTimeline(props: {
     activeThreadKey: threadKey,
     // Not a server thread: new turns follow the end instead of anchoring near the top.
     isServerThread: false,
+    startAtTop: props.startAtTop,
     serverProjection: null,
     threadStatus: "live",
     activeActivityRun: activityRun,
@@ -125,6 +127,7 @@ export function ReadOnlyThreadTimeline(props: {
             onAnchorSizeChanged={ignore}
             contentInsetEndAdjustment={0}
             emptyPlaceholderInset={0}
+            startAtTop={props.startAtTop}
             liveFollowEnabled={follow.timelineLiveFollowEnabled}
             onIsAtEndChange={follow.onIsAtEndChangeStable}
             onViewportAttach={follow.attachTimelineViewport}

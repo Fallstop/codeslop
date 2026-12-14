@@ -14045,5 +14045,18 @@
   "45fa5f7cada5d246": "In the web or desktop sidebar, choose Add to group… or Move to group… (under Organize if shown). Forks and agent-started threads join automatically. Subagents stay separate.",
   "df402692553d8fd4": "Other output",
   "9f93cd2411723c4a": "Long-press a thread. Choose More → Add to group, or More → Group if already grouped. Forks and agent-started threads join automatically. Subagents stay separate.",
-  "3842b7c563d94e76": "Long-press a thread. Under More (then Organize if shown), choose Add to group or Move to group. Forks and agent-started threads join automatically. Subagents stay separate."
+  "3842b7c563d94e76": "Long-press a thread. Under More (then Organize if shown), choose Add to group or Move to group. Forks and agent-started threads join automatically. Subagents stay separate.",
+  "3ce48388a8065646": "Live link",
+  "6cbaeff8f87672fa": "Export file",
+  "199cbf2141c69efc": "Read-only for 24 hours",
+  "90e5513743a46b36": "Viewers see past and future messages, attachments, agent reasoning, subagent activity, and command output.",
+  "72c1ea012c21dc16": "Keep this host online. You can revoke the link here at any time.",
+  "eeddb0a2002aa47a": "Could not update the link.",
+  "6f0692ee8a340c7f": "To create a link, turn on Guest links in Settings → Labs.",
+  "4f625a7d6ccbadfc": "Connect this host to Slop Connect to create a link.",
+  "19664df1b3a6ccd9": ["Expires ", ["time"]],
+  "a99d0703887d1c7b": "Replace link",
+  "05c7e16e25edd9fc": "Create live link",
+  "532e5cd68a9b0d41": "Revoke link",
+  "a2c5815b81a6bfb8": "Could not share link"
 }

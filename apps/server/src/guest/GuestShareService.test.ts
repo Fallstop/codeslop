@@ -1,4 +1,5 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
+import * as NodeHttpPlatform from "@effect/platform-node/NodeHttpPlatform";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
 import {
@@ -6,6 +7,8 @@ import {
   CommandId,
   EventId,
   GUEST_SHARE_TTL_MS,
+  GUEST_MEDIA_ROUTE,
+  guestSessionCookieName,
   type GuestStreamEvent,
   MessageId,
   NodeId,
@@ -62,6 +65,7 @@ import * as CommandReceiptStore from "../orchestration-v2/CommandReceiptStore.ts
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
 import * as ChatExportService from "./ChatExportService.ts";
 import * as ChatShareService from "./ChatShareService.ts";
+import * as GuestHttp from "./http.ts";
 import * as SharedChatHttp from "./sharedChatHttp.ts";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as GuestShareService from "./GuestShareService.ts";
@@ -387,6 +391,10 @@ const writeItem = (
   id: string,
   fields:
     | Pick<
+        Extract<OrchestrationV2TurnItem, { type: "assistant_message" }>,
+        "type" | "status" | "messageId" | "text" | "streaming"
+      >
+    | Pick<
         Extract<OrchestrationV2TurnItem, { type: "command_execution" }>,
         "type" | "status" | "input" | "output"
       >
@@ -580,7 +588,7 @@ it.effect("pages the guest back through turns older than the stream's snapshot",
           text: `![Old](${shot})`,
           streaming: false,
         }),
-        ...Array.from({ length: 30 }, (_, index) =>
+        ...Array.from({ length: 105 }, (_, index) =>
           turnItem(`item:ask-${index}`, index + 3, {
             type: "user_message",
             text: `Ask ${index}`,
@@ -602,6 +610,25 @@ it.effect("pages the guest back through turns older than the stream's snapshot",
     const ids = (rows: ReadonlyArray<{ readonly sourceItemId: string }>) =>
       rows.map((row) => row.sourceItemId);
     assert.notInclude(ids(opening.item.projection.visibleTurnItems), "item:old-image");
+    const viewer = yield* openLiveShare;
+    const [, live] = Array.from(
+      yield* Stream.runCollect(Stream.take(yield* guestShares.stream(viewer.token), 2)),
+    );
+    if (live?.type !== "thread" || live.item.kind !== "snapshot" || !live.beginning) {
+      return assert.fail("Expected both ends of the chat.");
+    }
+    assert.includeMembers(ids(live.beginning.items), [
+      "item:old-edit",
+      "item:old-image",
+      "item:ask-0",
+    ]);
+    assert.notInclude(JSON.stringify(live.beginning), "const token");
+    assert.notInclude(ids(live.beginning.items), "item:ask-104");
+    assert.include(ids(live.item.projection.visibleTurnItems), "item:ask-104");
+    assert.equal((yield* guestShares.media(viewer.token, shot)).path, shot);
+    const next = yield* guestShares.history(viewer.token, live.beginning.nextCursor!);
+    assert.equal(next.items[0]!.position, live.beginning.items.at(-1)!.position + 1);
+    assert.include(ids(next.items), live.item.projection.visibleTurnItems[0]!.sourceItemId);
     let cursor = opening.item.historyCursor ?? null;
     assert.isNotNull(cursor);
     // The page has not shown the old reply yet, so its image does not load.
@@ -617,7 +644,7 @@ it.effect("pages the guest back through turns older than the stream's snapshot",
       cursor = page.hasMoreHistory ? page.nextCursor : null;
     }
     assert.includeMembers(older, ["item:old-image", "item:old-edit"]);
-    assert.deepStrictEqual(yield* guestShares.media(session, shot), {
+    assert.include(yield* guestShares.media(session, shot), {
       path: shot,
       mimeType: "image/png",
     });
@@ -732,6 +759,111 @@ const joinedGuest = Effect.gen(function* () {
   });
   return { ...shared, session, shareId };
 });
+
+const openLiveShare = Effect.gen(function* () {
+  const service = yield* GuestShareService.GuestShareService;
+  const { current } = yield* service.manageLive({
+    threadId,
+    action: { _tag: "create", replaces: null },
+  });
+  const credential = new URL(current!.url!).hash.slice("#view=".length);
+  const viewer = yield* service.redeem({ credential, readOnly: true });
+  return { ...viewer, credential, url: current!.url };
+});
+
+it.effect(
+  "live viewers can follow the same thread without spending or inheriting a guest invite",
+  () =>
+    Effect.gen(function* () {
+      const { guestShares, credential } = yield* shareThread;
+      const viewer = yield* openLiveShare;
+      const status = yield* guestShares.manageLive({ threadId, action: { _tag: "status" } });
+      assert.equal(status.current?.url, viewer.url);
+      assert.equal(
+        (yield* Effect.flip(guestShares.redeem({ credential: viewer.credential, name: "Sam" })))
+          .reason,
+        "invalid",
+      );
+      assert.equal(
+        (yield* Effect.flip(guestShares.redeem({ credential, readOnly: true }))).reason,
+        "invalid",
+      );
+      const guest = yield* guestShares.redeem({ credential, name: "Sam" });
+      yield* guestShares.submit(
+        guest.token,
+        { shareId: guest.shareId, text: "private proposal" },
+        yield* uploadsOf([png("pending.png")]),
+      );
+      const [waiting] = yield* waitingMessages;
+      const file = waiting!.attachments![0]!.id;
+      yield* guestShares.attachment(guest.token, file);
+      assert.equal(
+        (yield* Effect.flip(guestShares.attachment(viewer.token, file))).reason,
+        "unavailable",
+      );
+      const second = yield* guestShares.redeem({ credential: viewer.credential, readOnly: true });
+      yield* guestShares.check(second.token);
+      assert.equal(
+        (yield* Effect.flip(guestShares.check(viewer.token, "submit"))).reason,
+        "inactive",
+      );
+      for (const shareId of [viewer.shareId, guest.shareId]) {
+        const attempt = guestShares.submit(viewer.token, { shareId, text: "test" }, []);
+        assert.equal((yield* Effect.flip(attempt)).reason, "inactive");
+      }
+
+      const stream = yield* guestShares.stream(viewer.token);
+      yield* guestShares.submit(guest.token, { shareId: guest.shareId, text: "new proposal" }, []);
+      yield* ownerRun;
+      yield* guestShares.manageLive({ threadId, action: { _tag: "revoke", id: viewer.shareId } });
+      const events = Array.from(yield* Stream.runCollect(stream));
+      const opened = events[0];
+      assert.isTrue(opened?.type === "view" && opened.view.guestName === null);
+      const text = JSON.stringify(events);
+      assert.include(text, "Build it");
+      assert.notInclude(text, "proposal");
+      assert.notInclude(text, "pending.png");
+      assert.equal(events.at(-1)?.type, "ended");
+      assert.equal((yield* Effect.flip(guestShares.check(second.token))).reason, "inactive");
+      yield* guestShares.check(guest.token, "submit");
+      assert.equal((yield* waitingMessages).length, 2);
+    }).pipe(Effect.provide(layerTest)),
+);
+
+it.effect(
+  "replacing a live link ends the old grant and late viewers share the original deadline",
+  () =>
+    Effect.gen(function* () {
+      const { guestShares } = yield* shareThread;
+      const first = yield* openLiveShare;
+      const { current } = yield* guestShares.manageLive({
+        threadId,
+        action: { _tag: "create", replaces: first.shareId },
+      });
+      assert.equal((yield* Effect.flip(guestShares.check(first.token))).reason, "inactive");
+      const stale = guestShares.manageLive({
+        threadId,
+        action: { _tag: "revoke", id: first.shareId },
+      });
+      assert.equal((yield* Effect.flip(stale)).reason, "changed");
+      yield* TestClock.adjust("23 hours");
+      const request = {
+        credential: new URL(current!.url!).hash.slice("#view=".length),
+        readOnly: true,
+      } as const;
+      const late = yield* guestShares.redeem(request);
+      const collecting = yield* Stream.runCollect(yield* guestShares.stream(late.token)).pipe(
+        Effect.forkChild,
+      );
+      yield* TestClock.adjust("1 hour");
+      assert.equal(Array.from(yield* Fiber.join(collecting)).at(-1)?.type, "ended");
+      assert.equal((yield* Effect.flip(guestShares.check(late.token))).reason, "inactive");
+      assert.equal((yield* Effect.flip(guestShares.redeem(request))).reason, "inactive");
+      assert.isNull(
+        (yield* guestShares.manageLive({ threadId, action: { _tag: "status" } })).current,
+      );
+    }).pipe(Effect.provide(layerTest)),
+);
 
 const waitingMessages = Effect.gen(function* () {
   const orchestrator = yield* Orchestrator.OrchestratorV2;
@@ -1214,7 +1346,7 @@ it.effect("serves an image on the host only when an agent reply the guest sees s
 
     // The page still shows every reply it was sent, so each image loads.
     for (const path of [shot, fileUrl, later]) {
-      assert.deepStrictEqual(yield* guestShares.media(session, path), {
+      assert.include(yield* guestShares.media(session, path), {
         path,
         mimeType: "image/png",
       });
@@ -1380,7 +1512,7 @@ it.effect(
       assert.strictEqual(replyRow.item.text, "");
       assert.strictEqual(replyRow.item.textOmitted, true);
 
-      assert.deepStrictEqual(yield* guestShares.media(session, shot), {
+      assert.include(yield* guestShares.media(session, shot), {
         path: shot,
         mimeType: "image/png",
       });
@@ -1481,6 +1613,99 @@ it.effect("a read-only copy freezes the reviewed bytes and never grants guest ac
   }).pipe(Effect.provide(layerTest)),
 );
 
+const createProject = Effect.fn(function* (workspaceRoot: string) {
+  const projectId = ProjectId.make("project:guest-share-service");
+  const at = DateTime.formatIso(yield* DateTime.now);
+  yield* (yield* ProjectStore.ProjectStoreV2).apply({
+    sequence: 1,
+    eventId: EventId.make("event-export-project"),
+    aggregateKind: "project",
+    aggregateId: projectId,
+    occurredAt: at,
+    commandId: null,
+    causationEventId: null,
+    correlationId: null,
+    metadata: {},
+    type: "project.created",
+    payload: {
+      projectId,
+      title: "Workspace",
+      workspaceRoot,
+      defaultModelSelection: null,
+      scripts: [],
+      createdAt: at,
+      updatedAt: at,
+    },
+  });
+});
+
+it.effect("live media supports seeking in embedded files only while access is active", () =>
+  Effect.gen(function* () {
+    const { guestShares } = yield* shareThread;
+    const { attachmentsDir } = yield* ServerConfig.ServerConfig;
+    const fs = yield* FileSystem.FileSystem;
+    yield* createProject(attachmentsDir);
+    yield* fs.writeFileString(`${attachmentsDir}/sound clip.wav`, "RIFF0000WAVEabcd");
+    yield* fs.writeFileString(`${attachmentsDir}/clip.mp4`, "0000ftypisomabcd");
+    yield* fs.writeFileString(`${attachmentsDir}/bad.mp4`, "plain text");
+    yield* fs.writeFile(`${attachmentsDir}/elsewhere.png`, PNG);
+    yield* writeItem("item:recordings", {
+      type: "assistant_message",
+      status: "completed",
+      messageId: MessageId.make("message:recordings"),
+      text: "![Audio](sound%20clip.wav)\n\n![Video](clip.mp4)\n\n![Broken](bad.mp4)",
+      streaming: false,
+    });
+    const viewer = yield* openLiveShare;
+    const { handler, dispose } = HttpRouter.toWebHandler(
+      GuestHttp.layer.pipe(
+        Layer.provideMerge(
+          Layer.mergeAll(
+            Layer.succeed(GuestShareService.GuestShareService, guestShares),
+            Layer.succeed(Clock.Clock, yield* Clock.Clock),
+            NodeHttpPlatform.layer,
+            NodeServices.layer,
+            NodeCrypto.layerDigest,
+          ),
+        ),
+      ),
+      { disableLogger: true },
+    );
+    yield* Effect.addFinalizer(() => Effect.promise(dispose));
+    const media = (path: string) =>
+      Effect.promise(() =>
+        handler(
+          new Request(
+            `https://env.t3.test${GUEST_MEDIA_ROUTE}?${new URLSearchParams({ share: viewer.shareId, path })}`,
+            {
+              headers: {
+                cookie: `${guestSessionCookieName(viewer.shareId)}=${viewer.token}`,
+                range: "bytes=4-7",
+              },
+            },
+          ),
+        ),
+      );
+    assert.equal((yield* media("./clip.mp4")).status, 403);
+    yield* Stream.runDrain(Stream.take(yield* guestShares.stream(viewer.token), 2));
+    for (const [path, mime, bytes] of [
+      ["./sound clip.wav", "audio/wav", "0000"],
+      ["./clip.mp4", "video/mp4", "ftyp"],
+    ] as const) {
+      const response = yield* media(path);
+      assert.equal(response.status, 206, path);
+      assert.equal(response.headers.get("content-range"), "bytes 4-7/16");
+      assert.equal(response.headers.get("content-type"), mime);
+      assert.equal(response.headers.get("cache-control"), "no-store");
+      assert.equal(yield* Effect.promise(() => response.text()), bytes);
+    }
+    for (const path of ["./bad.mp4", "./elsewhere.png"])
+      assert.equal((yield* media(path)).status, 403);
+    yield* guestShares.manageLive({ threadId, action: { _tag: "revoke", id: viewer.shareId } });
+    assert.equal((yield* media("./clip.mp4")).status, 403);
+  }).pipe(Effect.scoped, Effect.provide(layerTest)),
+);
+
 it.effect(
   "exports only human prompts, nests tasks, and embeds verified media without active HTML",
   () =>
@@ -1499,29 +1724,7 @@ it.effect(
       };
       const iconPath = resolveAttachmentPath({ attachmentsDir, attachment: file })!;
       yield* fs.writeFile(iconPath, PNG);
-      const projectId = ProjectId.make("project:guest-share-service");
-      const at = DateTime.formatIso(yield* DateTime.now);
-      yield* (yield* ProjectStore.ProjectStoreV2).apply({
-        sequence: 1,
-        eventId: EventId.make("event-export-project"),
-        aggregateKind: "project",
-        aggregateId: projectId,
-        occurredAt: at,
-        commandId: null,
-        causationEventId: null,
-        correlationId: null,
-        metadata: {},
-        type: "project.created",
-        payload: {
-          projectId,
-          title: "Workspace",
-          workspaceRoot: attachmentsDir,
-          defaultModelSelection: null,
-          scripts: [],
-          createdAt: at,
-          updatedAt: at,
-        },
-      });
+      yield* createProject(attachmentsDir);
       yield* fs.writeFile(`${attachmentsDir}/chart 1.png`, PNG);
       const audio = {
         type: "file" as const,
