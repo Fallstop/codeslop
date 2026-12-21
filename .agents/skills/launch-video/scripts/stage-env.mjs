@@ -64,7 +64,7 @@ export function prepareHome(home, { label, machine = "laptop", settings = {}, mo
     NodePath.join(home, "userdata/settings.json"),
     JSON.stringify({
       defaultModelSelection: claude
-        ? { instanceId: "claudeAgent", model: model ?? "claude-opus-5-5" }
+        ? { instanceId: "claudeAgent", model: model ?? "claude-opus-5-6" }
         : { instanceId: "devReplay", model: model ?? "showcase" },
       providerInstances: Object.fromEntries(
         REAL_PROVIDERS.map((driver) => [
@@ -103,8 +103,8 @@ function spawn(args, env, log) {
   const handle = {
     kill: (s) => {
       try {
-        // oxlint-disable-next-line typescript/no-unsafe-unary-minus -- a negative pid signals the whole process group; a child that never spawned has no pid, and the catch swallows that kill failing
-        process.kill(-child.pid, s);
+        // A negative pid signals the whole process group. A child that never spawned has no pid.
+        if (child.pid !== undefined) process.kill(-child.pid, s);
       } catch {}
     },
   };

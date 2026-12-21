@@ -89,7 +89,7 @@ if (process.argv.includes("-p")) {
   process.exit(0);
 }
 const sessionId = argValue("--session-id") ?? argValue("--resume") ?? NodeCrypto.randomUUID();
-let model = argValue("--model") ?? "claude-opus-5-5";
+let model = argValue("--model") ?? "claude-opus-5-6";
 const cwd = process.cwd();
 const mcpServers = {};
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
