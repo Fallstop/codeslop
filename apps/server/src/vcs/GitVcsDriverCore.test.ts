@@ -7491,7 +7491,11 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
           }),
         );
         assert.equal(traced, initial);
-        yield* git(cwd, ["update-ref", "refs/t3/orchestration-v2/checkpoints/thread/turn", "HEAD"]);
+        yield* git(cwd, [
+          "update-ref",
+          "refs/slop/orchestration-v2/checkpoints/thread/turn",
+          "HEAD",
+        ]);
         assert.equal(yield* snapshot, initial);
         yield* git(cwd, ["fetch", "origin"]);
         assert.equal(yield* snapshot, initial);

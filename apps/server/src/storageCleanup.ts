@@ -1310,6 +1310,8 @@ const make = Effect.gen(function* () {
             "HEAD",
             // Checkpoint refs hold workspace snapshots, not commits a user could lose.
             "--exclude=refs/t3/*",
+            "--exclude=refs/slop/checkpoints/*",
+            "--exclude=refs/slop/orchestration-v2/checkpoints/*",
             "--all",
             "--reflog",
             "--not",
@@ -2814,7 +2816,11 @@ const make = Effect.gen(function* () {
       const patterns =
         prefixes.size <= 64
           ? [...prefixes].map((prefix) => prefix.slice(0, -1))
-          : ["refs/t3/checkpoints/", "refs/t3/orchestration-v2/checkpoints/"];
+          : [
+              "refs/t3/checkpoints/",
+              "refs/t3/orchestration-v2/checkpoints/",
+              "refs/slop/orchestration-v2/checkpoints/",
+            ];
       const result = yield* git
         .execute({
           operation: "StorageCleanup.listCheckpointRefs",
