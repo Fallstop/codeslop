@@ -26,7 +26,7 @@ import { fetchRef, findRemoteByUrl, machineHandoffAdoptedRef } from "./MachineHa
 import { MachineHandoffHistoryJson } from "./MachineHandoffHistory.ts";
 import { MachineHandoffService } from "./MachineHandoffService.ts";
 import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
-import type { ProviderAdapterV2Shape } from "@t3tools/provider-core/server/ProviderAdapter";
+import type { ProviderAdapter } from "@t3tools/provider-core/server/ProviderAdapter";
 import * as ThreadLaunch from "./ThreadLaunchService.ts";
 import * as ThreadManagement from "./ThreadManagementService.ts";
 
@@ -93,7 +93,8 @@ const make = Effect.gen(function* () {
     fallback: ModelSelection | null,
   ) {
     const origin = manifest.thread.modelSelection;
-    const enabled: Array<{ instanceId: ProviderInstanceId; adapter: ProviderAdapterV2Shape }> = [];
+    const enabled: Array<{ instanceId: ProviderInstanceId; adapter: ProviderAdapter["Service"] }> =
+      [];
     for (const instanceId of yield* adapters.list()) {
       const metadata = adapters.getMetadata
         ? yield* adapters.getMetadata(instanceId).pipe(Effect.option)

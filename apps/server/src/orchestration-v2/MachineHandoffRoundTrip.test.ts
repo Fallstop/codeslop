@@ -42,13 +42,13 @@ import * as MachineHandoffService from "./MachineHandoffService.ts";
 import * as Orchestrator from "./Orchestrator.ts";
 import {
   ProviderAdapterNativeSessionTransferError,
-  type ProviderAdapterV2NativeSession,
+  type ProviderAdapterNativeSession,
 } from "@t3tools/provider-core/server/ProviderAdapter";
 import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
 import * as ThreadLaunch from "./ThreadLaunchService.ts";
 import * as ThreadManagement from "./ThreadManagementService.ts";
-import { makeMachineHandoffFakeAdapter } from "./testkit/MachineHandoffFakeAdapter.ts";
-import { awaitEvent, git, machineHandoffRuntime } from "./testkit/MachineHandoffRuntime.ts";
+import { makeMachineHandoffFakeAdapter } from "../../testkit/MachineHandoffFakeAdapter.ts";
+import { awaitEvent, git, machineHandoffRuntime } from "../../testkit/MachineHandoffRuntime.ts";
 import { checkpointWorkspace } from "@t3tools/provider-testing/replayWorkspace";
 import * as Sqlite from "../persistence/Sqlite.ts";
 
@@ -270,7 +270,7 @@ const setupMachines = (options: {
     const repos = yield* repositories;
     const installed: Array<{
       readonly cwd: string;
-      readonly session: ProviderAdapterV2NativeSession;
+      readonly session: ProviderAdapterNativeSession;
     }> = [];
     const failedOnce = { value: false };
     const originFake = yield* makeMachineHandoffFakeAdapter({

@@ -1,4 +1,4 @@
-import { mFallback, msg, type M } from "gt-i18n";
+import { mSource, msg, type M } from "gt-i18n";
 /**
  * Carries a thread between machines. Servers never talk to each other, so the
  * client that reaches both stages on the origin, copies the bundle across,
@@ -49,7 +49,7 @@ export interface MachineHandoffPorts<E> {
   readonly progress: (progress: MachineHandoffProgress) => Effect.Effect<void>;
 }
 
-export function describeMachineHandoffFailure(cause: unknown, resolve: M = mFallback): string {
+export function describeMachineHandoffFailure(cause: unknown, resolve: M = mSource): string {
   if (typeof cause === "object" && cause !== null && "message" in cause) {
     const message = cause.message;
     if (typeof message === "string" && message.trim().length > 0) return message.trim();
@@ -68,7 +68,7 @@ export const runMachineHandoff = Effect.fn("MachineHandoff.run")(function* <E>(i
   readonly ports: MachineHandoffPorts<E>;
   readonly chunkBytes?: number;
 }) {
-  const { ports, resolve = mFallback } = input;
+  const { ports, resolve = mSource } = input;
   const chunkBytes = input.chunkBytes ?? MACHINE_HANDOFF_CHUNK_BYTES;
   yield* ports.progress({ stage: "staging" });
   if (!input.resume) yield* ports.start;

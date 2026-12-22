@@ -1,5 +1,4 @@
-import { msg } from "gt-react";
-import { m } from "../i18n/messages";
+import { getMessages, msg, type M } from "gt-react";
 import { machineHandoffLabel } from "@t3tools/client-runtime/machine-handoff";
 import {
   threadRuntimeIsActive,
@@ -24,8 +23,9 @@ import { useAtomCommand } from "../state/use-atom-command";
 /** The handoff part of a thread's action menu, read when the menu opens. */
 export function readThreadActionMenuHandoffState(
   thread: EnvironmentThreadShell,
+  resolve: M,
 ): ThreadActionMenuHandoffState | null {
-  const targets = readMachineHandoffTargets(thread);
+  const targets = readMachineHandoffTargets(thread, resolve);
   const handoff = thread.machineHandoff;
   if (handoff === null && targets.length === 0) return null;
   return {
@@ -39,7 +39,7 @@ export function readThreadActionMenuHandoffState(
         ? null
         : {
             status: handoff.state === "completed" ? "elsewhere" : "moving",
-            targetLabel: machineHandoffLabel(handoff.target, m),
+            targetLabel: machineHandoffLabel(handoff.target, resolve),
           },
   };
 }
@@ -52,6 +52,7 @@ function handoffFailed(title: string, description: string) {
 async function confirmTakeBack(thread: EnvironmentThreadShell): Promise<boolean> {
   const api = readLocalApi();
   if (!api) return false;
+  const m = await getMessages();
   const label = machineHandoffLabel(thread.machineHandoff?.target, m);
   const confirmed = await settlePromise(() =>
     api.dialogs.confirm(
@@ -80,6 +81,7 @@ export function useMachineHandoffActions() {
     });
     if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
       const failure = squashAtomCommandFailure(result);
+      const m = await getMessages();
       handoffFailed(
         m(msg("Could not take the thread back")),
         failure instanceof Error ? failure.message : m(msg("An error occurred.")),
@@ -88,9 +90,10 @@ export function useMachineHandoffActions() {
   };
 
   return async (action: ThreadActionMenuId, thread: EnvironmentThreadShell): Promise<boolean> => {
+    const m = await getMessages();
     if (action.startsWith("hand-off:")) {
       const environmentId = action.slice("hand-off:".length);
-      const target = readMachineHandoffTargets(thread).find(
+      const target = readMachineHandoffTargets(thread, m).find(
         (candidate) => candidate.environmentId === environmentId,
       );
       if (target === undefined || "unavailable" in target) return true;

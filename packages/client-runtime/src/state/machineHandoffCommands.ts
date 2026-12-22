@@ -106,7 +106,7 @@ function createMachineHandoffCommandAtoms<R, E>(
     E
   >,
   options: {
-    readonly resolve: M;
+    readonly getMessages: () => Promise<M>;
     readonly threadShellAtom: (ref: {
       readonly environmentId: EnvironmentId;
       readonly threadId: ThreadId;
@@ -124,6 +124,7 @@ function createMachineHandoffCommandAtoms<R, E>(
       key: (input: RunMachineHandoffInput) => input.handoffId,
     },
     execute: Effect.fn("execute")(function* (input: RunMachineHandoffInput, registry) {
+      const resolve = yield* Effect.promise(options.getMessages);
       const environments = yield* EnvironmentRegistry.EnvironmentRegistry;
       const context = yield* Effect.context<
         EnvironmentRegistry.EnvironmentRegistry | SecureRandom.SecureRandom
@@ -143,7 +144,7 @@ function createMachineHandoffCommandAtoms<R, E>(
           Effect.mapError(
             (cause) =>
               new MachineHandoffTransferError({
-                message: describeMachineHandoffFailure(cause, options.resolve),
+                message: describeMachineHandoffFailure(cause, resolve),
               }),
           ),
         );
@@ -164,7 +165,7 @@ function createMachineHandoffCommandAtoms<R, E>(
         input.mode === "resume" || before?.id !== handoffId ? undefined : before.startedAt;
       let seen = input.mode === "resume";
       return yield* runMachineHandoff({
-        resolve: options.resolve,
+        resolve,
         resume: input.mode === "resume",
         ports: {
           start: inEnvironment(
@@ -251,7 +252,7 @@ export function createMachineHandoffClient<R, E>(
     E
   >,
   options: {
-    readonly resolve: M;
+    readonly getMessages: () => Promise<M>;
     readonly registry: AtomRegistry.AtomRegistry;
     readonly threadShellAtom: (ref: {
       readonly environmentId: EnvironmentId;
@@ -298,13 +299,14 @@ export function createMachineHandoffClient<R, E>(
   const targetsFor = (
     thread: { readonly environmentId: EnvironmentId; readonly projectId: ProjectId },
     environments: ReadonlyArray<MachineHandoffEnvironment>,
+    resolve: M,
   ): ReadonlyArray<MachineHandoffTarget> => {
     const own = environments.find(
       (environment) => environment.environmentId === thread.environmentId,
     );
     if (own?.supportsHandoff !== true) return [];
     return planMachineHandoffTargets({
-      resolve: options.resolve,
+      resolve,
       originEnvironmentId: thread.environmentId,
       originProject: own.projects.find((project) => project.id === thread.projectId) ?? null,
       environments,
@@ -316,8 +318,9 @@ export function createMachineHandoffClient<R, E>(
     thread: Parameters<typeof planMachineHandoffRun>[0]["thread"],
     action: MachineHandoffAction,
   ): Promise<string | null> => {
+    const resolve = await options.getMessages();
     const planned = planMachineHandoffRun({
-      resolve: options.resolve,
+      resolve,
       thread,
       action,
       environments: options.registry.get(environmentsAtom),
@@ -332,7 +335,7 @@ export function createMachineHandoffClient<R, E>(
     });
     if (result._tag === "Success" || isAtomCommandInterrupted(result)) return null;
     const failure = squashAtomCommandFailure(result);
-    return failure instanceof Error ? failure.message : options.resolve(msg("The handoff failed."));
+    return failure instanceof Error ? failure.message : resolve(msg("The handoff failed."));
   };
 
   return { ...atoms, environmentsAtom, targetsFor, runAction };

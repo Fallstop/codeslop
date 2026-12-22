@@ -9,11 +9,13 @@ import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 
 import * as ServerConfig from "../../config.ts";
+import * as ServerSettings from "../../serverSettings.ts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
-import type { ProviderAdapterV2NativeSessionTransfer } from "@t3tools/provider-core/server/ProviderAdapter";
-import * as ClaudeAdapterV2 from "./ClaudeAdapterV2.ts";
-import * as CodexAdapterV2 from "./CodexAdapterV2.ts";
+import type { ProviderAdapterNativeSessionTransfer } from "@t3tools/provider-core/server/ProviderAdapter";
+import * as ClaudeAdapter from "./ClaudeAdapter.ts";
+import * as CodexAdapter from "./CodexAdapter.ts";
+import { CODEX_DEFAULT_INSTANCE_ID } from "./CodexAdapterSupport.ts";
 
 const DEFAULT_CLAUDE_SETTINGS = Schema.decodeSync(ClaudeSettings)({});
 const DEFAULT_CODEX_SETTINGS = Schema.decodeSync(CodexSettings)({});
@@ -21,6 +23,7 @@ const DEFAULT_CODEX_SETTINGS = Schema.decodeSync(CodexSettings)({});
 const TestLayer = Layer.mergeAll(
   IdAllocator.layer,
   McpProviderSessions.layer,
+  ServerSettings.layerTest(),
   ServerConfig.layerTest(process.cwd(), { prefix: "t3-native-transfer-" }),
 ).pipe(Layer.provideMerge(Layer.merge(NodeServices.layer, NodeCrypto.layer)));
 
@@ -28,8 +31,8 @@ const claudeTransfer = (homePath: string) =>
   Effect.gen(function* () {
     const fileSystem = yield* FileSystem.FileSystem;
     const unused = Effect.die("unused");
-    const adapter = yield* ClaudeAdapterV2.makeClaudeAdapterV2({
-      instanceId: ClaudeAdapterV2.CLAUDE_DEFAULT_INSTANCE_ID,
+    const adapter = yield* ClaudeAdapter.makeClaudeAdapter({
+      instanceId: ClaudeAdapter.CLAUDE_DEFAULT_INSTANCE_ID,
       settings: { ...DEFAULT_CLAUDE_SETTINGS, homePath },
       environment: {},
       attachmentsDir: homePath,
@@ -51,9 +54,10 @@ const claudeTransfer = (homePath: string) =>
 
 const codexTransfer = (homePath: string) =>
   Effect.gen(function* () {
-    const adapter = yield* CodexAdapterV2.makeCodexAdapterV2({
+    const adapter = yield* CodexAdapter.makeCodexAdapter({
       digest: undefined as never,
-      instanceId: CodexAdapterV2.CODEX_DEFAULT_INSTANCE_ID,
+      instanceId: CODEX_DEFAULT_INSTANCE_ID,
+      sampleUsage: undefined as never,
       settings: DEFAULT_CODEX_SETTINGS,
       environment: {},
       clientFactory: { open: () => Effect.die("unused") },
@@ -67,8 +71,8 @@ const codexTransfer = (homePath: string) =>
 
 /** Moves a session from one machine's home and workspace to another's. */
 const hop = (
-  from: { transfer: ProviderAdapterV2NativeSessionTransfer; cwd: string },
-  to: { transfer: ProviderAdapterV2NativeSessionTransfer; cwd: string },
+  from: { transfer: ProviderAdapterNativeSessionTransfer; cwd: string },
+  to: { transfer: ProviderAdapterNativeSessionTransfer; cwd: string },
   nativeThreadId: string,
 ) =>
   Effect.gen(function* () {

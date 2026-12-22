@@ -1,8 +1,8 @@
 import type { ContextMenuItem, KeybindingCommand, ThreadGroup } from "@t3tools/contracts";
 import type { SnoozePreset } from "@t3tools/client-runtime/state/thread-settled";
-import { msg } from "gt-react";
+import { mSource, msg } from "gt-react";
 
-import { m, type MessageResolver } from "../i18n/messages";
+import type { MessageResolver } from "../i18n/messages";
 
 export type ThreadActionMenuId =
   | "find"
@@ -65,19 +65,22 @@ export interface ThreadActionMenuHandoffState {
  */
 function machineHandoffMenuItems(
   handoff: ThreadActionMenuHandoffState | null,
+  resolve: MessageResolver,
 ): ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> {
   if (handoff === null) return [];
   if (handoff.current?.status === "moving") {
-    return [{ id: "cancel-handoff", label: m(msg("Cancel handoff")), icon: "arrow-right-left" }];
+    return [
+      { id: "cancel-handoff", label: resolve(msg("Cancel handoff")), icon: "arrow-right-left" },
+    ];
   }
   if (handoff.current?.status === "elsewhere") {
     return [
       {
         id: "hand-back",
-        label: m(msg`Hand back from ${{ machine: handoff.current.targetLabel }}`),
+        label: resolve(msg`Hand back from ${{ machine: handoff.current.targetLabel }}`),
         icon: "arrow-right-left",
       },
-      { id: "take-back", label: m(msg("Take back here")), icon: "undo-2" },
+      { id: "take-back", label: resolve(msg("Take back here")), icon: "undo-2" },
     ];
   }
   const [only] = handoff.targets;
@@ -85,7 +88,7 @@ function machineHandoffMenuItems(
     return [
       {
         id: `hand-off:${only.environmentId}`,
-        label: m(msg`Hand off to ${{ machine: only.label }}`),
+        label: resolve(msg`Hand off to ${{ machine: only.label }}`),
         icon: "arrow-right-left",
       },
     ];
@@ -94,7 +97,7 @@ function machineHandoffMenuItems(
   return [
     {
       id: "hand-off",
-      label: m(msg("Hand off to")),
+      label: resolve(msg("Hand off to")),
       icon: "arrow-right-left",
       children: handoff.targets.map((target) => ({
         id: `hand-off:${target.environmentId}` as const,
@@ -111,15 +114,16 @@ function machineHandoffMenuItems(
 /** The same handoff choices as flat command palette entries; unavailable machines are left out. */
 export function machineHandoffPaletteItems(
   handoff: ThreadActionMenuHandoffState | null,
+  resolve: MessageResolver,
 ): ReadonlyArray<{ readonly id: ThreadActionMenuId; readonly title: string }> {
-  return machineHandoffMenuItems(handoff).flatMap((item) =>
+  return machineHandoffMenuItems(handoff, resolve).flatMap((item) =>
     item.children === undefined
       ? [{ id: item.id, title: item.label }]
       : item.children
           .filter((child) => child.disabled !== true)
           .map((child) => ({
             id: child.id,
-            title: m(msg`Hand off to ${{ machine: child.label }}`),
+            title: resolve(msg`Hand off to ${{ machine: child.label }}`),
           })),
   );
 }
@@ -140,7 +144,7 @@ export function buildDraftActionMenuItems(
     readonly hasBranch: boolean;
     readonly hasProject: boolean;
   },
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): ReadonlyArray<ContextMenuItem<DraftActionMenuId>> {
   return [
     {
@@ -271,13 +275,19 @@ export function threadActionRequiresOperate(action: ThreadActionMenuId): boolean
 }
 
 /**
- * The server marks unread against the latest run's completion, and a stopped run never reads as
- * unread, so only a run that finished on its own can be marked unread.
+ * The server marks unread against the latest run's completion, but a stopped run and a scheduled
+ * check that said nothing never read as unread, so neither can be marked unread.
  */
 export function canMarkLatestRunUnread(
   run: { readonly status: string; readonly completedAt?: string | null } | null | undefined,
+  source?: { readonly latestRunQuiet?: boolean | undefined } | undefined,
 ): boolean {
-  return run?.completedAt != null && run.status !== "interrupted" && run.status !== "cancelled";
+  return (
+    run?.completedAt != null &&
+    run.status !== "interrupted" &&
+    run.status !== "cancelled" &&
+    source?.latestRunQuiet !== true
+  );
 }
 
 export function isThreadTriageAction(action: string): boolean {
@@ -297,7 +307,7 @@ export function buildGroupMenuItems(
     readonly groups: ReadonlyArray<ThreadGroup>;
     readonly disabled?: boolean;
   },
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): ReadonlyArray<ContextMenuItem<GroupMenuId>> {
   const { grouped, groups } = state;
   const lock = state.disabled ? { disabled: true } : {};
@@ -457,7 +467,7 @@ function lockForReadOnly(
  */
 export function buildSidebarThreadMenuItems(
   state: SidebarThreadMenuState,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> {
   const status: ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> = [
     ...(state.supports.pinning
@@ -624,7 +634,7 @@ export function buildSidebarThreadMenuItems(
 
 export function buildThreadActionMenuItems(
   state: ThreadActionMenuState,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> {
   const menuItems: ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> = [
     // The way back leads a popped-out thread's menu.
@@ -689,7 +699,7 @@ export function buildThreadActionMenuItems(
               },
         ]
       : []),
-    ...machineHandoffMenuItems(state.machineHandoff ?? null),
+    ...machineHandoffMenuItems(state.machineHandoff ?? null, resolve),
     ...(state.grouped !== undefined
       ? buildGroupMenuItems({ grouped: state.grouped, groups: state.groups ?? [] }, resolve)
       : []),

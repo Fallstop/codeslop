@@ -4,6 +4,7 @@ import * as Migrator from "effect/sql/Migrator";
 import * as SqlClient from "effect/sql/SqlClient";
 
 import MessageEmbeddings from "./Migrations/Codeslop/001_MessageEmbeddings.ts";
+import LiveShareLookupIndex from "./Migrations/Codeslop/002_LiveShareLookupIndex.ts";
 
 const legacyNames = [
   "MessageEmbeddings",
@@ -12,28 +13,34 @@ const legacyNames = [
   "ThreadHandoff",
 ] as const;
 
-const CODESLOP_MIGRATIONS = { "1_MessageEmbeddings": MessageEmbeddings };
-const LATEST_CODESLOP_MIGRATION = Object.keys(CODESLOP_MIGRATIONS).length;
+const embeddingMigrations = { "1_MessageEmbeddings": MessageEmbeddings };
+const threadMigrations = { "2_LiveShareLookupIndex": LiveShareLookupIndex };
 
 // Fork schema has its own ledger so upstream ids never need renumbering again.
-const migrateCodeslop = Migrator.make({})({
-  table: "codeslop_sql_migrations",
-  loader: Migrator.fromRecord(CODESLOP_MIGRATIONS),
-});
+const migrateCodeslop = Migrator.make({});
 
 // The migrator always takes the write lock; CLI startup must not contend with a live server for a no-op.
 export const runCodeslopMigrations = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
-  const ledger = yield* sql`
-    SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'codeslop_sql_migrations'
+  const tables = yield* sql<{ readonly name: string }>`
+    SELECT name FROM sqlite_master WHERE type = 'table'
+      AND name IN ('codeslop_sql_migrations', 'orchestration_v2_projection_threads')
   `;
-  if (ledger.length > 0) {
+  const exists = (table: string) => tables.some(({ name }) => name === table);
+  // An upstream run stopped at an early id has no thread projection to index yet.
+  const migrations = exists("orchestration_v2_projection_threads")
+    ? { ...embeddingMigrations, ...threadMigrations }
+    : embeddingMigrations;
+  if (exists("codeslop_sql_migrations")) {
     const [latest] = yield* sql<{
       readonly id: number | null;
     }>`SELECT MAX(migration_id) AS id FROM codeslop_sql_migrations`;
-    if ((latest?.id ?? 0) >= LATEST_CODESLOP_MIGRATION) return [];
+    if ((latest?.id ?? 0) >= Object.keys(migrations).length) return [];
   }
-  return yield* migrateCodeslop;
+  return yield* migrateCodeslop({
+    table: "codeslop_sql_migrations",
+    loader: Migrator.fromRecord(migrations),
+  });
 });
 
 export const reconcileCodeslopMigrations = Effect.fn("reconcileCodeslopMigrations")(function* (

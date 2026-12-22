@@ -16,13 +16,13 @@ import * as Orchestrator from "./Orchestrator.ts";
 import {
   makeMachineHandoffFakeAdapter,
   type MachineHandoffFakeAdapterOptions,
-} from "./testkit/MachineHandoffFakeAdapter.ts";
+} from "../../testkit/MachineHandoffFakeAdapter.ts";
 import {
   awaitEvent,
   git,
   machineHandoffRuntime,
   workspaceWithRemote,
-} from "./testkit/MachineHandoffRuntime.ts";
+} from "../../testkit/MachineHandoffRuntime.ts";
 import { checkpointWorkspace } from "@t3tools/provider-testing/replayWorkspace";
 
 const threadId = ThreadId.make("thread:export");

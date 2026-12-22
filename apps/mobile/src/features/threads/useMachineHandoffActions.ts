@@ -1,5 +1,4 @@
-import { msg, useMessages } from "gt-react-native";
-import { m } from "../../i18n/messages";
+import { msg, useMessages, type M } from "gt-react-native";
 import { useAtomValue } from "@effect/atom-react";
 import type { MenuAction } from "@react-native-menu/menu";
 import {
@@ -19,6 +18,7 @@ import { useAtomCommand } from "../../state/use-atom-command";
 const HAND_OFF_PREFIX = "hand-off:";
 
 function confirm(input: {
+  readonly resolve: M;
   readonly title: string;
   readonly message: string;
   readonly confirmText: string;
@@ -26,7 +26,7 @@ function confirm(input: {
 }) {
   if (process.env.EXPO_OS === "ios") {
     Alert.alert(input.title, input.message, [
-      { text: m(msg("Cancel")), style: "cancel" },
+      { text: input.resolve(msg("Cancel")), style: "cancel" },
       { text: input.confirmText, onPress: input.onConfirm },
     ]);
     return;
@@ -63,7 +63,7 @@ export function useMachineHandoffActions(thread: EnvironmentThreadShell) {
           ]
         : [{ id: "cancel-handoff", title: resolve(msg("Cancel handoff")), image: "xmark" }];
     }
-    const targets = machineHandoff.targetsFor(thread, environments);
+    const targets = machineHandoff.targetsFor(thread, environments, resolve);
     if (targets.length === 0) return [];
     return [
       {
@@ -96,22 +96,23 @@ export function useMachineHandoffActions(thread: EnvironmentThreadShell) {
     });
     if (result._tag === "Failure") {
       Alert.alert(
-        m(msg("Could not take the thread back")),
-        m(msg("Try again when the thread's machine is reachable.")),
+        resolve(msg("Could not take the thread back")),
+        resolve(msg("Try again when the thread's machine is reachable.")),
       );
     }
-  }, [cancel, thread]);
+  }, [cancel, resolve, thread]);
 
   const takeBack = useCallback(() => {
     confirm({
-      title: m(msg("Take this thread back?")),
-      message: m(
-        msg`${{ machine: machineHandoffLabel(thread.machineHandoff?.target, m) }} may still be running it. Anything it changed there stays there.`,
+      resolve,
+      title: resolve(msg("Take this thread back?")),
+      message: resolve(
+        msg`${{ machine: machineHandoffLabel(thread.machineHandoff?.target, resolve) }} may still be running it. Anything it changed there stays there.`,
       ),
-      confirmText: m(msg("Take back")),
+      confirmText: resolve(msg("Take back")),
       onConfirm: () => void cancelHandoff(),
     });
-  }, [cancelHandoff, thread.machineHandoff]);
+  }, [cancelHandoff, resolve, thread.machineHandoff]);
 
   /** Runs a handoff menu event. Returns false for events that are not handoff actions. */
   const handleMenuEvent = useCallback(
@@ -119,7 +120,7 @@ export function useMachineHandoffActions(thread: EnvironmentThreadShell) {
       if (event.startsWith(HAND_OFF_PREFIX)) {
         const environmentId = event.slice(HAND_OFF_PREFIX.length);
         const target = machineHandoff
-          .targetsFor(thread, environments)
+          .targetsFor(thread, environments, resolve)
           .find((candidate) => candidate.environmentId === environmentId);
         if (target !== undefined && !("unavailable" in target)) {
           void run(
@@ -128,7 +129,7 @@ export function useMachineHandoffActions(thread: EnvironmentThreadShell) {
               target,
               continueWork: threadRuntimeIsActive(thread.runtime),
             },
-            m(msg`Could not hand off to ${{ machine: target.label }}`),
+            resolve(msg`Could not hand off to ${{ machine: target.label }}`),
           );
         }
         return true;
@@ -141,13 +142,13 @@ export function useMachineHandoffActions(thread: EnvironmentThreadShell) {
           takeBack();
           return true;
         case "hand-back":
-          void run({ type: "hand-back" }, m(msg("Could not hand the thread back")));
+          void run({ type: "hand-back" }, resolve(msg("Could not hand the thread back")));
           return true;
         default:
           return false;
       }
     },
-    [cancelHandoff, environments, run, takeBack, thread],
+    [cancelHandoff, environments, resolve, run, takeBack, thread],
   );
 
   return { menuItems, handleMenuEvent, run, cancelHandoff, takeBack };

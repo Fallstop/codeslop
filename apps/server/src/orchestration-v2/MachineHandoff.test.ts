@@ -20,17 +20,17 @@ import * as Layer from "effect/Layer";
 import * as Queue from "effect/Queue";
 import * as Stream from "effect/Stream";
 
-import { CodexProviderCapabilitiesV2 } from "./Adapters/CodexAdapterV2.ts";
+import { CodexProviderCapabilities } from "./Adapters/CodexAdapterSupport.ts";
 import * as EffectWorker from "./EffectWorker.ts";
 import { machineHandoffStopProof } from "./MachineHandoff.ts";
 import * as MachineHandoffService from "./MachineHandoffService.ts";
 import * as Orchestrator from "./Orchestrator.ts";
 import type {
-  ProviderAdapterV2Event,
-  ProviderAdapterV2Shape,
+  ProviderAdapterEvent,
+  ProviderAdapter,
 } from "@t3tools/provider-core/server/ProviderAdapter";
 import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
-import * as ProviderReplayHarness from "./testkit/ProviderReplayHarness.ts";
+import * as ProviderReplayHarness from "../../testkit/ProviderReplayHarness.ts";
 import { checkpointWorkspace } from "@t3tools/provider-testing/replayWorkspace";
 
 const driver = ProviderDriverKind.make("codex");
@@ -59,12 +59,12 @@ function makeHarness() {
   const harness: Harness = { log, exportResult: { current: Effect.void } };
   return Effect.gen(function* () {
     const cwd = yield* checkpointWorkspace("machine-handoff");
-    const events = yield* Queue.unbounded<ProviderAdapterV2Event>();
+    const events = yield* Queue.unbounded<ProviderAdapterEvent>();
     let running: { turn: OrchestrationV2ProviderTurn; runOrdinal: number } | null = null;
-    const adapter: ProviderAdapterV2Shape = {
+    const adapter: ProviderAdapter["Service"] = {
       instanceId,
       driver,
-      getCapabilities: () => Effect.succeed(CodexProviderCapabilitiesV2),
+      getCapabilities: () => Effect.succeed(CodexProviderCapabilities),
       planSelectionTransition: () => Effect.succeed({ type: "apply_on_next_turn" }),
       openSession: (input) =>
         Effect.gen(function* () {
@@ -81,7 +81,7 @@ function makeHarness() {
               status: "ready",
               cwd,
               model: modelSelection.model,
-              capabilities: CodexProviderCapabilitiesV2,
+              capabilities: CodexProviderCapabilities,
               createdAt: now,
               updatedAt: now,
               lastError: null,

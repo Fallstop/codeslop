@@ -1,4 +1,4 @@
-import { mFallback, msg, type M } from "gt-i18n";
+import { mSource, msg, type M } from "gt-i18n";
 /**
  * What a thread's machine handoff means for the UI, shared by web and mobile.
  */
@@ -34,7 +34,7 @@ export function machineHandoffStatus(thread: HandoffFields): "elsewhere" | "movi
 
 export function machineHandoffLabel(
   endpoint: { readonly environmentLabel?: string | undefined } | null | undefined,
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ): string {
   return endpoint?.environmentLabel ?? resolve(msg("another machine"));
 }
@@ -42,7 +42,7 @@ export function machineHandoffLabel(
 /** Why the composer cannot send here, or null when it can. */
 export function machineHandoffSendBlockReason(
   thread: HandoffFields,
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ): string | null {
   const handoff = thread.machineHandoff;
   if (handoff == null) return null;
@@ -85,7 +85,7 @@ export function planMachineHandoffTargets(input: {
   readonly originProject: EnvironmentProject | null;
   readonly environments: ReadonlyArray<MachineHandoffEnvironment>;
 }): ReadonlyArray<MachineHandoffTarget> {
-  const resolve = input.resolve ?? mFallback;
+  const resolve = input.resolve ?? mSource;
   const identity = input.originProject?.repositoryIdentity ?? null;
   const repositoryKey =
     input.originProject === null || identity === null
@@ -149,7 +149,7 @@ export function planMachineHandoffRun(input: {
   readonly environments: ReadonlyArray<MachineHandoffEnvironment>;
   readonly ids: { readonly handoffId: MachineHandoffId; readonly threadId: ThreadId };
 }): { readonly run: RunMachineHandoffInput } | { readonly unavailable: string } {
-  const { thread, action, resolve = mFallback } = input;
+  const { thread, action, resolve = mSource } = input;
   const here = { environmentId: thread.environmentId, threadId: thread.id };
   if (action.type === "start") {
     return {
@@ -254,7 +254,7 @@ function describeProgress(progress: MachineHandoffProgress, resolve: M): string 
 export function machineHandoffBanner(
   thread: HandoffFields,
   progress: MachineHandoffProgress | null,
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ): MachineHandoffBanner | null {
   const handoff = thread.machineHandoff;
   if (handoff == null) {

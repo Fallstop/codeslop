@@ -246,7 +246,9 @@ const make = Effect.gen(function* () {
       return yield* refuse("This thread's session is too large to hand off.");
     }
 
-    const identity = yield* identities.resolve(cwd, { refresh: true });
+    const identity = yield* identities
+      .resolve(cwd, { refresh: true })
+      .pipe(Effect.mapError((cause) => refuse("Could not read the project's git remotes.", cause)));
     if (identity === null) {
       return yield* refuse("Both machines need a git remote they can reach.");
     }

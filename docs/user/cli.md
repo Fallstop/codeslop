@@ -48,6 +48,7 @@ See [Install codeslop](./install.md#command-line) for installation (`curl -fsSL 
 | -------------------- | ---------------------------------------------------------------------------------------------------------- |
 | `slop doctor`        | Inspect database size and reclaim disk space (`--dry-run`, `--fix`); names a settings file it cannot read. |
 | `slop browser setup` | One-time Linux host setup (AppArmor sandbox profile, libraries, fonts) for the headless preview browser.   |
+| `slop browser open`  | Open a URL in the thread's built-in browser or the default browser; Linux terminals use it as `BROWSER`.   |
 | `slop trace summary` | Summarize local server trace latency and errors (`--since 30m`, `--limit 50`).                             |
 | `slop triage`        | Launch Claude Code, Codex, or Antigravity in your terminal with the T3 triage playbook.                    |
 | `slop feedback`      | Send or inspect agent feedback reports (`list [--json]`, `--kind`, `--subject`, `--expected`, `--actual`). |

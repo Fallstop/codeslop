@@ -1,4 +1,4 @@
-import { m } from "../i18n/messages";
+import { getMessages, type M } from "gt-react";
 import { useAtomValue } from "@effect/atom-react";
 import type {
   MachineHandoffAction,
@@ -17,7 +17,7 @@ import { environmentProjects } from "./projects";
 import { environmentThreadShells } from "./threads";
 
 const machineHandoff = createMachineHandoffClient(connectionAtomRuntime, {
-  resolve: m,
+  getMessages,
   registry: appAtomRegistry,
   threadShellAtom: environmentThreadShells.threadShellAtom,
   presentationsAtom: environmentPresentations.presentationsAtom,
@@ -38,8 +38,13 @@ export function useMachineHandoffProgress(handoffId: string | null): MachineHand
 
 export function readMachineHandoffTargets(
   thread: Pick<EnvironmentThreadShell, "environmentId" | "projectId">,
+  resolve: M,
 ): ReadonlyArray<MachineHandoffTarget> {
-  return machineHandoff.targetsFor(thread, appAtomRegistry.get(machineHandoff.environmentsAtom));
+  return machineHandoff.targetsFor(
+    thread,
+    appAtomRegistry.get(machineHandoff.environmentsAtom),
+    resolve,
+  );
 }
 
 export function runMachineHandoffAction(

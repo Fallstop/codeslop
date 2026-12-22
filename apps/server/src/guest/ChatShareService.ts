@@ -208,10 +208,3 @@ export class ChatShareService extends Context.Service<
   Effect.Success<typeof make>
 >()("t3/guest/ChatShareService") {}
 export const layer = Layer.effect(ChatShareService, make);
-
-export const layerDisabled = Layer.succeed(ChatShareService, {
-  manage: Effect.fn("ChatShareService.manage")(() =>
-    Effect.succeed({ availability: "disabled" as const, current: null }),
-  ),
-  read: Effect.fn("ChatShareService.read")(() => Effect.fail(unavailable)),
-});
