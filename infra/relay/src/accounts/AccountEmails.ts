@@ -144,3 +144,8 @@ export const layer = (options: {
         .pipe(Effect.mapError((cause) => new AccountEmailFailed({ cause })));
     }),
   });
+
+/** For self-hosted relays: the notice is T3 Tools' own copy, so it completes without being sent. */
+export const layerDisabled = Layer.succeed(AccountEmails, {
+  sendDeletionNotice: Effect.fn("relay.account_emails.skip_deletion_notice")(() => Effect.void),
+});

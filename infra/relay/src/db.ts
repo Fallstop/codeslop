@@ -75,6 +75,16 @@ export const PlanetscaleDatabase = Effect.gen(function* () {
   return { branch, database, runtimeRole };
 });
 
+/** Names the database health cron looks up in PlanetScale's metrics. */
+export const PlanetscaleMetricsTarget = Effect.gen(function* () {
+  const { database, branch } = yield* PlanetscaleDatabase;
+  return {
+    organization: yield* database.organization,
+    database: yield* database.name,
+    branch: branch ? yield* branch.name : yield* database.defaultBranch,
+  };
+});
+
 export const RelayHyperdrive = Effect.gen(function* () {
   const { stage } = yield* Alchemy.Stack;
   const selfHosted = yield* SelfHostedDatabase;

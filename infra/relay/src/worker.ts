@@ -23,6 +23,7 @@ import * as CloudflareApiPause from "./environments/CloudflareApiPause.ts";
 import * as RelayConfiguration from "./Config.ts";
 import * as DatabaseHealth from "./databaseHealth.ts";
 import * as RelayDb from "./db.ts";
+import { SelfHostedDatabase } from "./selfHostedDatabase.ts";
 import {
   MANAGED_ENDPOINT_ZONE_OWNER_STAGE,
   RELAY_WORKER_OBSERVABILITY,
@@ -143,13 +144,9 @@ export const layer = Api.make(
     const analyticsAccountId = yield* observability.analyticsToken.accountId;
     const analyticsTokenValue = yield* observability.analyticsToken.value;
     const hyperdriveId = yield* relayHyperdrive.hyperdriveId;
-    const { database: planetscaleDatabase, branch: planetscaleBranch } =
-      yield* RelayDb.PlanetscaleDatabase;
-    const planetscaleOrganization = yield* planetscaleDatabase.organization;
-    const planetscaleDatabaseName = yield* planetscaleDatabase.name;
-    const planetscaleBranchName = planetscaleBranch
-      ? yield* planetscaleBranch.name
-      : yield* planetscaleDatabase.defaultBranch;
+    // A self-hosted relay has no PlanetScale database and sends no account email.
+    const selfHosted = Option.isSome(yield* SelfHostedDatabase);
+    const planetscaleSource = selfHosted ? undefined : yield* RelayDb.PlanetscaleMetricsTarget;
     // A read-only service token; stages without one skip the CPU reading.
     const planetscaleMetricsTokenId = yield* Config.option(
       Config.String("PLANETSCALE_METRICS_TOKEN_ID"),
@@ -223,18 +220,20 @@ export const layer = Api.make(
 
     // Every stage sends from the production subdomain; only production owns it.
     const accountEmailSender = AccountEmails.accountEmailSender(relayApiZoneName);
-    if (stage === MANAGED_ENDPOINT_ZONE_OWNER_STAGE) {
+    if (!selfHosted && stage === MANAGED_ENDPOINT_ZONE_OWNER_STAGE) {
       yield* Cloudflare.Email.SendingSubdomain("AccountEmailDomain", {
         zoneId: relayApiZone.zoneId,
         name: accountEmailSender.domain,
         previewEnabled: false,
       });
     }
-    const accountEmail = yield* Cloudflare.Email.Send(
-      yield* Cloudflare.Email.SendEmail("ACCOUNT_EMAIL", {
-        allowedSenderAddresses: [accountEmailSender.address],
-      }),
-    );
+    const accountEmail = selfHosted
+      ? undefined
+      : yield* Cloudflare.Email.Send(
+          yield* Cloudflare.Email.SendEmail("ACCOUNT_EMAIL", {
+            allowedSenderAddresses: [accountEmailSender.address],
+          }),
+        );
 
     const loadSettings = Effect.gen(function* () {
       return RelayConfiguration.RelayConfiguration.of({
@@ -337,13 +336,15 @@ export const layer = Api.make(
         ),
       }),
     );
-    const layerAccountEmails = AccountEmails.layer({
-      from: accountEmailSender.address,
-      send: (message) =>
-        accountEmail
-          .send(message)
-          .pipe(Effect.provideService(Alchemy.RuntimeContext, alchemyRuntimeContext)),
-    });
+    const layerAccountEmails = accountEmail
+      ? AccountEmails.layer({
+          from: accountEmailSender.address,
+          send: (message) =>
+            accountEmail
+              .send(message)
+              .pipe(Effect.provideService(Alchemy.RuntimeContext, alchemyRuntimeContext)),
+        })
+      : AccountEmails.layerDisabled;
 
     const layerRuntime = RelayRuntime.layerRelayRuntime.pipe(
       Layer.provideMerge(
@@ -527,11 +528,13 @@ export const layer = Api.make(
           RelayRuntime.runRelayCronAccountDeletions,
           Effect.gen(function* () {
             const planetscale =
-              Option.isSome(planetscaleMetricsTokenId) && Option.isSome(planetscaleMetricsToken)
+              planetscaleSource &&
+              Option.isSome(planetscaleMetricsTokenId) &&
+              Option.isSome(planetscaleMetricsToken)
                 ? {
-                    organization: yield* planetscaleOrganization,
-                    database: yield* planetscaleDatabaseName,
-                    branch: yield* planetscaleBranchName,
+                    organization: yield* planetscaleSource.organization,
+                    database: yield* planetscaleSource.database,
+                    branch: yield* planetscaleSource.branch,
                     tokenId: planetscaleMetricsTokenId.value,
                     token: planetscaleMetricsToken.value,
                   }

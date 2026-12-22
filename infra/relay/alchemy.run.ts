@@ -15,7 +15,7 @@ import { PublishClientConfig } from "./src/clientConfig.ts";
 import { AnnotateDeploy } from "./src/deployAnnotation.ts";
 import * as RelayDb from "./src/db.ts";
 import { MobileSourceMapsUploadCredentials, RelayObservability } from "./src/observability.ts";
-import { SelfHostedDatabase } from "./src/selfHostedDatabase.ts";
+import { SelfHostedDatabase, selfHostedDatabaseConfig } from "./src/selfHostedDatabase.ts";
 import { isPreviewStage } from "./src/previewStages.ts";
 import { PreviewTunnelSweep, PreviewTunnelSweepProvider } from "./src/previewTunnelSweep.ts";
 import { ManagedEndpointZone, RelayApiZone, RelayDeploymentConfig } from "./src/zone.ts";
@@ -32,8 +32,15 @@ export default Alchemy.Stack(
       PreviewTunnelSweepProvider(),
     ),
     // Secrets are sealed client-side under infra/state-key's KMS key before they reach the store.
-    state: Cloudflare.state().pipe(
-      Layer.provide(AWS.stateEncryption({ kmsKeyId: "alias/t3code-alchemy-state" })),
+    // A self-hosted relay has no such key, so its state relies on the store's own encryption.
+    state: Layer.unwrap(
+      Effect.map(Effect.orDie(selfHostedDatabaseConfig), (selfHosted) =>
+        Option.isSome(selfHosted)
+          ? Cloudflare.state()
+          : Cloudflare.state().pipe(
+              Layer.provide(AWS.stateEncryption({ kmsKeyId: "alias/t3code-alchemy-state" })),
+            ),
+      ),
     ),
   },
   Effect.gen(function* () {
